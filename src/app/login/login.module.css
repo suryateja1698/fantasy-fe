@@ -1,0 +1,157 @@
+.container {
+  min-height: 100vh;
+  display: flex;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.imageSide {
+  flex: 0 0 70%;
+  background-image: url('/bg.avif');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.formSide {
+  flex: 0 0 30%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: white;
+  padding: 40px;
+}
+
+.card {
+  width: 100%;
+  max-width: 480px;
+  position: relative;
+}
+
+.headerRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.headerRow span {
+  color: #6b7280;
+  margin-right: 8px;
+}
+
+.headerRow a {
+  color: #10b981;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.headerRow a:hover {
+  text-decoration: underline;
+}
+
+.icon {
+  color: #10b981;
+  margin-bottom: 16px;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 8px 0;
+}
+
+.subtitle {
+  color: #6b7280;
+  font-size: 15px;
+  margin: 0 0 32px 0;
+  line-height: 1.5;
+}
+
+.formGroup {
+  margin-bottom: 20px;
+}
+
+.label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 8px;
+}
+
+.inputWrapper {
+  display: flex;
+  align-items: center;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 0 12px;
+  background-color: #f9fafb;
+  transition: all 0.2s;
+}
+
+.inputWrapper:focus-within {
+  border-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+  background-color: white;
+}
+
+.inputIcon {
+  color: #9ca3af;
+  margin-right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 12px 0;
+  font-size: 15px;
+  color: #111827;
+  outline: none;
+}
+
+.input::placeholder {
+  color: #9ca3af;
+}
+
+.helperText {
+  display: block;
+  font-size: 12px;
+  color: #9ca3af;
+  margin-top: 6px;
+}
+
+.submitBtn {
+  width: 100%;
+  background-color: #34d399;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  margin-top: 10px;
+}
+
+.submitBtn:hover {
+  background-color: #10b981;
+}
+
+.eyeIcon {
+  color: #9ca3af;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+.eyeIcon:hover {
+  color: #6b7280;
+}
