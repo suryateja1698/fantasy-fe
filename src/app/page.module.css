@@ -14,7 +14,8 @@
   justify-content: space-between;
   align-items: center;
   padding: 1rem 2rem;
-  background-color: #161b22;
+  background-color: rgba(22, 27, 34, 0.9);
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid #30363d;
 }
 
@@ -82,76 +83,128 @@
 .main {
   flex: 1;
   display: flex;
-  justify-content: center;
-  align-items: center;
+  flex-direction: column;
   padding: 2rem;
+  align-items: center;
 }
 
-.infoCard {
-  background-color: #161b22;
+.contentCard {
+  background-color: rgba(22, 27, 34, 0.95);
+  backdrop-filter: blur(10px);
   border: 1px solid #30363d;
   border-radius: 12px;
   padding: 2rem;
-  max-width: 700px;
+  max-width: 900px;
   width: 100%;
-  position: relative;
 }
 
-.closeIcon {
-  position: absolute;
-  top: 1.5rem;
-  right: 1.5rem;
-  cursor: pointer;
+.tabs {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid #30363d;
+  padding-bottom: 0.5rem;
+}
+
+.tabBtn {
+  background: none;
+  border: none;
   color: #8b949e;
-  transition: color 0.2s;
-}
-
-.closeIcon:hover {
-  color: #c9d1d9;
-}
-
-.cardTitle {
-  font-size: 1.5rem;
+  font-size: 1.1rem;
   font-weight: 600;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.tabBtn:hover {
+  color: #c9d1d9;
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.activeTab {
   color: #ffffff;
-  margin-top: 0;
+  background-color: #30363d;
+}
+
+/* Fixtures List */
+.gameweekSection {
   margin-bottom: 2rem;
 }
 
-.featureList {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
+.gameweekTitle {
+  font-size: 1.25rem;
+  color: #ffffff;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #30363d;
+  padding-bottom: 0.5rem;
 }
 
-.featureItem {
+.fixtureItem {
   display: flex;
-  align-items: flex-start;
-  gap: 1.25rem;
-}
-
-.iconWrapper {
-  display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  background-color: #2e3049;
-  color: #7982f6;
-  border-radius: 50%;
-  flex-shrink: 0;
+  background-color: #21262d;
+  padding: 1rem 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 0.75rem;
+  border: 1px solid #30363d;
 }
 
-.featureContent h3 {
-  margin: 0 0 0.5rem 0;
+.fixtureTeams {
   font-size: 1.1rem;
-  font-weight: 600;
+  font-weight: 500;
   color: #ffffff;
 }
 
-.featureContent p {
-  margin: 0;
+.fixtureTime {
   color: #8b949e;
-  line-height: 1.5;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+}
+
+/* Players Table */
+.tableWrapper {
+  overflow-x: auto;
+}
+
+.playersTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.playersTable th {
+  padding: 1rem;
+  border-bottom: 1px solid #30363d;
+  color: #8b949e;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.playersTable td {
+  padding: 1rem;
+  border-bottom: 1px solid #30363d;
+  color: #c9d1d9;
+}
+
+.playersTable tr:hover {
+  background-color: rgba(255, 255, 255, 0.02);
+}
+
+.loading {
+  text-align: center;
+  color: #8b949e;
+  padding: 2rem;
+}
+
+.error {
+  color: #ff7b72;
+  text-align: center;
+  padding: 1rem;
+  background-color: rgba(255, 123, 114, 0.1);
+  border-radius: 6px;
+  margin-bottom: 1rem;
 }

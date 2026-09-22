@@ -1,21 +1,97 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import styles from './page.module.css';
 import { useRouter } from 'next/navigation';
+
+type RealTeam = {
+  id: number;
+  name: string;
+  short_name: string;
+  logo_url: string;
+};
+
+type Fixture = {
+  id: number;
+  gameweek_id: number;
+  home_team: RealTeam;
+  away_team: RealTeam;
+  kickoff_time: string;
+  home_score: number;
+  away_score: number;
+  is_finished: boolean;
+};
+
+type Gameweek = {
+  id: number;
+  name: string;
+  deadline_time: string;
+  is_finished: boolean;
+  fixtures: Fixture[];
+};
+
+type Player = {
+  id: number;
+  name: string;
+  club: string;
+  position: string;
+  price: number;
+  total_points: number;
+  average_points: number;
+};
 
 export default function Home() {
   const router = useRouter();
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<'fixtures' | 'players'>('fixtures');
+  
+  const [gameweeks, setGameweeks] = useState<Gameweek[]>([]);
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const fetchData = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [gwRes, plRes] = await Promise.all([
+        fetch('/api/game/gameweeks'),
+        fetch('/api/game/players')
+      ]);
+
+      if (!gwRes.ok || !plRes.ok) {
+        throw new Error('Failed to fetch data');
+      }
+
+      const gwData = await gwRes.json();
+      const plData = await plRes.json();
+
+      setGameweeks(gwData.gameweeks || []);
+      setPlayers(plData.players || []);
+    } catch (err) {
+      console.error(err);
+      setError('Failed to load game data.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogout = async () => {
     try {
       await fetch('/api/users/logout', { method: 'POST' });
-      // Redirect to login regardless of backend response
       router.push('/login');
     } catch (err) {
       console.error('Logout error:', err);
       router.push('/login');
     }
+  };
+
+  const formatDate = (dateStr: string) => {
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   };
 
   return (
@@ -45,66 +121,89 @@ export default function Home() {
       </header>
 
       <main className={styles.main}>
-        <div className={styles.infoCard}>
-          <div className={styles.closeIcon}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
+        <div className={styles.contentCard}>
+          <div className={styles.tabs}>
+            <button 
+              className={`${styles.tabBtn} ${activeTab === 'fixtures' ? styles.activeTab : ''}`}
+              onClick={() => setActiveTab('fixtures')}
+            >
+              Fixtures
+            </button>
+            <button 
+              className={`${styles.tabBtn} ${activeTab === 'players' ? styles.activeTab : ''}`}
+              onClick={() => setActiveTab('players')}
+            >
+              Players
+            </button>
           </div>
-          
-          <h2 className={styles.cardTitle}>What is Fantasy?</h2>
-          
-          <div className={styles.featureList}>
-            <div className={styles.featureItem}>
-              <div className={styles.iconWrapper}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                  <path d="M12 8v4"></path>
-                  <path d="M12 16h.01"></path>
-                </svg>
-              </div>
-              <div className={styles.featureContent}>
-                <h3>The basics</h3>
-                <p>
-                  Fantasy is a game where you act as the manager of an imaginary football team based on real players from real teams. The better they perform in reality, the more points you earn in Fantasy.
-                </p>
-              </div>
-            </div>
 
-            <div className={styles.featureItem}>
-              <div className={styles.iconWrapper}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="6" width="20" height="12" rx="2" ry="2"></rect>
-                  <line x1="6" y1="12" x2="10" y2="12"></line>
-                  <line x1="8" y1="10" x2="8" y2="14"></line>
-                  <line x1="15" y1="13" x2="15.01" y2="13"></line>
-                  <line x1="18" y1="11" x2="18.01" y2="11"></line>
-                </svg>
-              </div>
-              <div className={styles.featureContent}>
-                <h3>How do you play?</h3>
-                <p>
-                  Buy and transfer players, manage your budget, and set your starting XI. Follow real-life performances to decide who to start, bench, or transfer — and when.
-                </p>
-              </div>
-            </div>
+          {error && <div className={styles.error}>{error}</div>}
 
-            <div className={styles.featureItem}>
-              <div className={styles.iconWrapper}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
-              </div>
-              <div className={styles.featureContent}>
-                <h3>When does it start?</h3>
-                <p>
-                  Fantasy leagues start alongside real ones. The most popular leagues run from August to May, but you can join anytime during the season.
-                </p>
-              </div>
-            </div>
-          </div>
+          {loading ? (
+            <div className={styles.loading}>Loading data...</div>
+          ) : (
+            <>
+              {activeTab === 'fixtures' && (
+                <div>
+                  {gameweeks.map((gw) => (
+                    <div key={gw.id} className={styles.gameweekSection}>
+                      <h3 className={styles.gameweekTitle}>{gw.name}</h3>
+                      {gw.fixtures.length === 0 ? (
+                        <p style={{ color: '#8b949e' }}>No fixtures scheduled.</p>
+                      ) : (
+                        gw.fixtures.map((f) => (
+                          <div key={f.id} className={styles.fixtureItem}>
+                            <div className={styles.fixtureTeams}>
+                              {f.home_team.name} vs {f.away_team.name}
+                            </div>
+                            <div className={styles.fixtureTime}>
+                              {formatDate(f.kickoff_time)}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {activeTab === 'players' && (
+                <div className={styles.tableWrapper}>
+                  <table className={styles.playersTable}>
+                    <thead>
+                      <tr>
+                        <th>Player Name</th>
+                        <th>Position</th>
+                        <th>Club</th>
+                        <th>Total Points</th>
+                        <th>Avg Points/Match</th>
+                        <th>Price</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {players.map((p) => (
+                        <tr key={p.id}>
+                          <td>{p.name}</td>
+                          <td>{p.position}</td>
+                          <td>{p.club}</td>
+                          <td>{p.total_points}</td>
+                          <td>{p.average_points.toFixed(1)}</td>
+                          <td>£{p.price.toFixed(1)}m</td>
+                        </tr>
+                      ))}
+                      {players.length === 0 && (
+                        <tr>
+                          <td colSpan={6} style={{ textAlign: 'center', color: '#8b949e' }}>
+                            No players found.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          )}
         </div>
       </main>
     </div>
