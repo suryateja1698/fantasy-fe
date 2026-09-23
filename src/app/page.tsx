@@ -155,8 +155,8 @@ export default function Home() {
         
         <nav className={styles.navLinks}>
           <a href="#" className={styles.navLink}>Home</a>
-          <a href="#" className={styles.navLink}>Fixtures</a>
-          <a href="#" className={`${styles.navLink} ${styles.navLinkActive}`}>Players</a>
+          <a href="#" className={`${styles.navLink} ${activeTab === 'fixtures' ? styles.navLinkActive : ''}`} onClick={(e) => { e.preventDefault(); setActiveTab('fixtures'); }}>Fixtures</a>
+          <a href="#" className={`${styles.navLink} ${activeTab === 'players' ? styles.navLinkActive : ''}`} onClick={(e) => { e.preventDefault(); setActiveTab('players'); }}>Players</a>
           <a href="#" className={styles.navLink}>Leagues</a>
           <a href="#" className={styles.navLink}>My Team</a>
           <a href="#" className={styles.navLink}>Stats</a>
@@ -199,8 +199,8 @@ export default function Home() {
         
         <div className={styles.hero}>
           <div className={styles.heroContent}>
-            <h1>Players</h1>
-            <p>Find the best players, analyze stats and make smarter decisions for your team.</p>
+            <h1>{activeTab === 'players' ? 'Players' : 'Fixtures'}</h1>
+            <p>{activeTab === 'players' ? 'Find the best players, analyze stats and make smarter decisions for your team.' : 'View upcoming fixtures and results for your fantasy team.'}</p>
           </div>
           
           <div className={styles.gameweekWidget}>
@@ -235,20 +235,7 @@ export default function Home() {
         </div>
 
         <div className={styles.contentCard}>
-          <div className={styles.tabs}>
-            <button 
-              className={`${styles.tabBtn} ${activeTab === 'fixtures' ? styles.activeTab : ''}`}
-              onClick={() => setActiveTab('fixtures')}
-            >
-              Fixtures
-            </button>
-            <button 
-              className={`${styles.tabBtn} ${activeTab === 'players' ? styles.activeTab : ''}`}
-              onClick={() => setActiveTab('players')}
-            >
-              Players
-            </button>
-          </div>
+          {/* Sub-tabs removed as requested by user */}
 
           {error && <div className={styles.error}>{error}</div>}
 
