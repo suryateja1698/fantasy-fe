@@ -608,3 +608,52 @@
 .checkbox:checked {
   border-color: #10b981;
 }
+
+.homeCardsContainer {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  padding: 2rem;
+}
+
+.homeCard {
+  background: linear-gradient(135deg, rgba(22, 27, 34, 0.8), rgba(11, 17, 14, 0.9));
+  border: 1px solid #30363d;
+  border-radius: 12px;
+  padding: 2rem;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.homeCard:hover {
+  transform: translateY(-5px);
+  border-color: #10b981;
+  box-shadow: 0 10px 30px -10px rgba(16, 185, 129, 0.3);
+}
+
+.homeCardIcon {
+  color: #10b981;
+  background-color: rgba(16, 185, 129, 0.1);
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.homeCard h3 {
+  font-size: 1.5rem;
+  color: #fff;
+  margin: 0;
+}
+
+.homeCard p {
+  color: #8b949e;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin: 0;
+}
