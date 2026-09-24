@@ -56,6 +56,7 @@ export default function Home() {
 
   const [activeGameweek, setActiveGameweek] = useState<Gameweek | null>(null);
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const [currentUser, setCurrentUser] = useState<any>(null);
 
   useEffect(() => {
     if (gameweeks.length > 0) {
@@ -107,14 +108,16 @@ export default function Home() {
 
       let gwRes = await fetch('/api/game/gameweeks');
       let plRes = await fetch(`/api/game/players${query}`);
+      let userRes = await fetch('/api/users/me');
 
-      if (gwRes.status === 401 || plRes.status === 401) {
+      if (gwRes.status === 401 || plRes.status === 401 || userRes.status === 401) {
         // Try to refresh token
         const refreshRes = await fetch('/api/users/refresh', { method: 'POST' });
         if (refreshRes.ok) {
           // Retry fetches
           gwRes = await fetch('/api/game/gameweeks');
           plRes = await fetch(`/api/game/players${query}`);
+          userRes = await fetch('/api/users/me');
         } else {
           router.push('/login');
           return;
@@ -131,6 +134,10 @@ export default function Home() {
 
       const gwData = await gwRes.json();
       const plData = await plRes.json();
+      if (userRes.ok) {
+        const userData = await userRes.json();
+        setCurrentUser(userData.user);
+      }
 
       const gws = gwData.gameweeks || [];
       setGameweeks(gws);
@@ -209,6 +216,9 @@ export default function Home() {
           <a href="#" className={styles.navLink}>Leagues</a>
           <a href="#" className={styles.navLink}>My Team</a>
           <a href="#" className={styles.navLink}>Stats</a>
+          {currentUser?.is_admin && (
+            <a href="/admin" className={styles.navLink} style={{ color: '#10b981' }}>Admin</a>
+          )}
         </nav>
 
         <div className={styles.navActions}>
@@ -228,8 +238,8 @@ export default function Home() {
           </div>
 
           <div className={styles.profileContainer} onClick={() => setDropdownOpen(!dropdownOpen)}>
-            <div className={styles.profileAvatar}>S</div>
-            <span className={styles.profileName}>Surya</span>
+            <div className={styles.profileAvatar}>{currentUser ? currentUser.username.charAt(0).toUpperCase() : 'S'}</div>
+            <span className={styles.profileName}>{currentUser ? currentUser.username : 'Surya'}</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{color: '#8b949e'}}>
               <polyline points="6 9 12 15 18 9"></polyline>
             </svg>
