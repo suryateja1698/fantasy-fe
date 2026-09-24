@@ -54,6 +54,40 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const [activeGameweek, setActiveGameweek] = useState<Gameweek | null>(null);
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+
+  useEffect(() => {
+    if (gameweeks.length > 0) {
+      const nextGw = gameweeks.find(gw => !gw.is_finished) || gameweeks[gameweeks.length - 1];
+      setActiveGameweek(nextGw);
+    }
+  }, [gameweeks]);
+
+  useEffect(() => {
+    if (!activeGameweek || !activeGameweek.deadline_time) return;
+    
+    const calculateTimeLeft = () => {
+      const difference = new Date(activeGameweek.deadline_time).getTime() - new Date().getTime();
+      
+      if (difference > 0) {
+        setTimeLeft({
+          days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+          hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+          minutes: Math.floor((difference / 1000 / 60) % 60),
+          seconds: Math.floor((difference / 1000) % 60)
+        });
+      } else {
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+      }
+    };
+
+    calculateTimeLeft(); // Initial call
+    const timer = setInterval(calculateTimeLeft, 1000);
+
+    return () => clearInterval(timer);
+  }, [activeGameweek]);
+
   useEffect(() => {
     fetchData(sortBy, sortOrder, positionFilter, clubFilter);
   }, [sortBy, sortOrder, positionFilter, clubFilter]);
@@ -71,12 +105,27 @@ export default function Home() {
         query += `&club=${encodeURIComponent(currentClub)}`;
       }
 
-      const [gwRes, plRes] = await Promise.all([
-        fetch('/api/game/gameweeks'),
-        fetch(`/api/game/players${query}`)
-      ]);
+      let gwRes = await fetch('/api/game/gameweeks');
+      let plRes = await fetch(`/api/game/players${query}`);
+
+      if (gwRes.status === 401 || plRes.status === 401) {
+        // Try to refresh token
+        const refreshRes = await fetch('/api/users/refresh', { method: 'POST' });
+        if (refreshRes.ok) {
+          // Retry fetches
+          gwRes = await fetch('/api/game/gameweeks');
+          plRes = await fetch(`/api/game/players${query}`);
+        } else {
+          router.push('/login');
+          return;
+        }
+      }
 
       if (!gwRes.ok || !plRes.ok) {
+        if (gwRes.status === 401 || plRes.status === 401) {
+          router.push('/login');
+          return;
+        }
         throw new Error('Failed to fetch data');
       }
 
@@ -211,23 +260,23 @@ export default function Home() {
                 <line x1="8" y1="2" x2="8" y2="6"></line>
                 <line x1="3" y1="10" x2="21" y2="10"></line>
               </svg>
-              Gameweek 1
+              {activeGameweek ? activeGameweek.name : 'Gameweek'}
             </div>
             <div className={styles.countdown}>
               <div className={styles.countdownItem}>
-                <span className={styles.countdownValue}>3</span>
+                <span className={styles.countdownValue}>{timeLeft.days}</span>
                 <span className={styles.countdownLabel}>Days</span>
               </div>
               <div className={styles.countdownItem}>
-                <span className={styles.countdownValue}>08</span>
+                <span className={styles.countdownValue}>{timeLeft.hours.toString().padStart(2, '0')}</span>
                 <span className={styles.countdownLabel}>Hrs</span>
               </div>
               <div className={styles.countdownItem}>
-                <span className={styles.countdownValue}>28</span>
+                <span className={styles.countdownValue}>{timeLeft.minutes.toString().padStart(2, '0')}</span>
                 <span className={styles.countdownLabel}>Mins</span>
               </div>
               <div className={styles.countdownItem}>
-                <span className={styles.countdownValue}>17</span>
+                <span className={styles.countdownValue}>{timeLeft.seconds.toString().padStart(2, '0')}</span>
                 <span className={styles.countdownLabel}>Secs</span>
               </div>
             </div>
