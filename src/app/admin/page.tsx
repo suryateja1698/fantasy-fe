@@ -117,7 +117,7 @@ export default function AdminDashboard() {
       ...gwData,
       deadline_time: new Date(gwData.deadline_time).toISOString()
     };
-    handleSubmit('gameweek', { gameweek: formattedData }); // We named the route /api/admin/gameweeks earlier but typically backend handles wrapping
+    handleSubmit('gameweeks', { gameweek: formattedData });
   };
 
   const handleFixtureSubmit = (e: React.FormEvent) => {
