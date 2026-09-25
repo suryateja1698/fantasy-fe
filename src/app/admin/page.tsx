@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import styles from './page.module.css';
+import DateTimePicker from './DateTimePicker';
 
 export default function AdminDashboard() {
   const router = useRouter();
@@ -240,8 +241,10 @@ export default function AdminDashboard() {
             </div>
             <div className={styles.formGroup}>
               <label>Deadline Time</label>
-              <input type="datetime-local" className={styles.input} required 
-                value={gwData.deadline_time} onChange={e => setGwData({...gwData, deadline_time: e.target.value})} />
+              <DateTimePicker 
+                value={gwData.deadline_time} 
+                onChange={(val) => setGwData({...gwData, deadline_time: val})} 
+              />
             </div>
             <button type="submit" className={styles.submitBtn} disabled={loading}>
               {loading ? 'Creating...' : 'Create Gameweek'}
