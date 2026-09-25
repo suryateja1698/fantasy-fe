@@ -6,7 +6,7 @@ import styles from './page.module.css';
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'player' | 'gameweek' | 'fixture'>('player');
+  const [activeTab, setActiveTab] = useState<'player' | 'gameweek' | 'fixture' | 'club'>('player');
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   useEffect(() => {
@@ -30,6 +30,24 @@ export default function AdminDashboard() {
     checkAdminStatus();
   }, [router]);
   
+  const [clubs, setClubs] = useState<any[]>([]);
+  const [showClubDropdown, setShowClubDropdown] = useState(false);
+
+  useEffect(() => {
+    const fetchClubs = async () => {
+      try {
+        const res = await fetch('/api/game/clubs');
+        if (res.ok) {
+          const data = await res.json();
+          setClubs(data.clubs || []);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
+    fetchClubs();
+  }, []);
+  
   // Status message
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -38,6 +56,11 @@ export default function AdminDashboard() {
   // Player State
   const [playerData, setPlayerData] = useState({
     name: '', club: '', position: 'FWD', price: 5.0,
+  });
+
+  // Club State
+  const [clubData, setClubData] = useState({
+    name: '', short_name: '', logo_url: ''
   });
 
   // Gameweek State
@@ -77,7 +100,14 @@ export default function AdminDashboard() {
 
   const handlePlayerSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    handleSubmit('players', { player: { ...playerData, price: Number(playerData.price) } });
+    const selectedClub = clubs.find(c => c.name === playerData.club);
+    const realTeamId = selectedClub ? selectedClub.id : 0;
+    handleSubmit('players', { player: { ...playerData, price: Number(playerData.price), real_team_id: realTeamId } });
+  };
+
+  const handleClubSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    handleSubmit('clubs', { real_team: clubData });
   };
 
   const handleGwSubmit = (e: React.FormEvent) => {
@@ -130,6 +160,12 @@ export default function AdminDashboard() {
         >
           Add Fixture
         </button>
+        <button 
+          className={`${styles.navBtn} ${activeTab === 'club' ? styles.activeNavBtn : ''}`}
+          onClick={() => { setActiveTab('club'); setMessage(''); setError(''); }}
+        >
+          Add Club
+        </button>
       </div>
 
       {message && <div className={styles.message}>{message}</div>}
@@ -145,11 +181,34 @@ export default function AdminDashboard() {
                 value={playerData.name} onChange={e => setPlayerData({...playerData, name: e.target.value})} 
                 placeholder="e.g. Bukayo Saka" />
             </div>
-            <div className={styles.formGroup}>
+            <div className={styles.formGroup} style={{ position: 'relative' }}>
               <label>Club</label>
               <input type="text" className={styles.input} required 
-                value={playerData.club} onChange={e => setPlayerData({...playerData, club: e.target.value})} 
-                placeholder="e.g. Arsenal" />
+                value={playerData.club} 
+                onChange={e => {
+                  setPlayerData({...playerData, club: e.target.value});
+                  setShowClubDropdown(true);
+                }}
+                onFocus={() => setShowClubDropdown(true)}
+                onBlur={() => setTimeout(() => setShowClubDropdown(false), 200)}
+                placeholder="Search and select a club" />
+              
+              {showClubDropdown && (
+                <div className={styles.dropdownMenu}>
+                  {clubs.filter(c => c.name.toLowerCase().includes(playerData.club.toLowerCase())).map(c => (
+                    <div 
+                      key={c.id} 
+                      className={styles.dropdownItem}
+                      onClick={() => {
+                        setPlayerData({...playerData, club: c.name});
+                        setShowClubDropdown(false);
+                      }}
+                    >
+                      {c.name}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
             <div className={styles.formGroup}>
               <label>Position</label>
@@ -215,6 +274,33 @@ export default function AdminDashboard() {
             </div>
             <button type="submit" className={styles.submitBtn} disabled={loading}>
               {loading ? 'Creating...' : 'Create Fixture'}
+            </button>
+          </form>
+        )}
+
+        {activeTab === 'club' && (
+          <form onSubmit={handleClubSubmit}>
+            <h2>Create Club</h2>
+            <div className={styles.formGroup}>
+              <label>Name</label>
+              <input type="text" className={styles.input} required 
+                value={clubData.name} onChange={e => setClubData({...clubData, name: e.target.value})} 
+                placeholder="e.g. Arsenal" />
+            </div>
+            <div className={styles.formGroup}>
+              <label>Short Name</label>
+              <input type="text" className={styles.input} required 
+                value={clubData.short_name} onChange={e => setClubData({...clubData, short_name: e.target.value})} 
+                placeholder="e.g. ARS" />
+            </div>
+            <div className={styles.formGroup}>
+              <label>Logo URL</label>
+              <input type="text" className={styles.input} required 
+                value={clubData.logo_url} onChange={e => setClubData({...clubData, logo_url: e.target.value})} 
+                placeholder="https://example.com/logo.png" />
+            </div>
+            <button type="submit" className={styles.submitBtn} disabled={loading}>
+              {loading ? 'Creating...' : 'Create Club'}
             </button>
           </form>
         )}
