@@ -107,6 +107,15 @@
   font-weight: 600;
 }
 
+.disabledDay {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.disabledDay:hover {
+  background-color: transparent !important;
+}
+
 .timeSection {
   width: 120px;
   border-left: 1px solid #30363d;

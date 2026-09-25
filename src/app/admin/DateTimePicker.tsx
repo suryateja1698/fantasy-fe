@@ -4,9 +4,10 @@ import styles from './DateTimePicker.module.css';
 interface Props {
   value: string;
   onChange: (val: string) => void;
+  minDate?: string;
 }
 
-export default function DateTimePicker({ value, onChange }: Props) {
+export default function DateTimePicker({ value, onChange, minDate }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   
@@ -22,6 +23,24 @@ export default function DateTimePicker({ value, onChange }: Props) {
   const [selYear, setSelYear] = useState(date.getFullYear());
   const [selHour, setSelHour] = useState(date.getHours());
   const [selMin, setSelMin] = useState(date.getMinutes());
+
+  useEffect(() => {
+    if (!isOpen) return; // Only sync when opening to avoid jumpiness while editing
+    let d = new Date();
+    if (value) {
+      d = new Date(value);
+    } else if (minDate) {
+      const md = new Date(minDate);
+      if (d < md) d = md;
+    }
+    setSelYear(d.getFullYear());
+    setSelMonth(d.getMonth());
+    setSelDay(d.getDate());
+    setSelHour(d.getHours());
+    setSelMin(d.getMinutes());
+    setViewYear(d.getFullYear());
+    setViewMonth(d.getMonth());
+  }, [value, minDate, isOpen]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -61,6 +80,17 @@ export default function DateTimePicker({ value, onChange }: Props) {
     setViewYear(newY);
   };
   
+  const isDateDisabled = (day: number | null) => {
+    if (!day || !minDate) return false;
+    const current = new Date(viewYear, viewMonth, day);
+    const minD = new Date(minDate);
+    minD.setHours(0, 0, 0, 0);
+    return current.getTime() < minD.getTime();
+  };
+  
+  const minD = minDate ? new Date(minDate) : null;
+  const isTimeValid = !minD || new Date(selYear, selMonth, selDay, selHour, selMin).getTime() >= minD.getTime();
+
   const formattedValue = value ? new Date(value).toLocaleString() : '';
 
   return (
@@ -86,9 +116,9 @@ export default function DateTimePicker({ value, onChange }: Props) {
               <div className={styles.grid}>
                 {days.map((d, i) => (
                   <div key={i} 
-                       className={`${styles.day} ${d === selDay && viewMonth === selMonth && viewYear === selYear ? styles.selectedDay : ''}`}
+                       className={`${styles.day} ${d === selDay && viewMonth === selMonth && viewYear === selYear ? styles.selectedDay : ''} ${isDateDisabled(d) ? styles.disabledDay : ''}`}
                        onClick={() => {
-                         if (d) {
+                         if (d && !isDateDisabled(d)) {
                            setSelDay(d);
                            setSelMonth(viewMonth);
                            setSelYear(viewYear);
@@ -123,8 +153,9 @@ export default function DateTimePicker({ value, onChange }: Props) {
             </div>
           </div>
           <div className={styles.footer}>
+            {!isTimeValid && <span style={{color: '#ff7b72', fontSize: '0.8rem', marginRight: 'auto', alignSelf: 'center'}}>Invalid time</span>}
             <button type="button" className={styles.cancelBtn} onClick={() => setIsOpen(false)}>Cancel</button>
-            <button type="button" className={styles.applyBtn} onClick={handleApply}>Apply</button>
+            <button type="button" className={styles.applyBtn} onClick={handleApply} disabled={!isTimeValid} style={{ opacity: isTimeValid ? 1 : 0.5, cursor: isTimeValid ? 'pointer' : 'not-allowed' }}>Apply</button>
           </div>
         </div>
       )}

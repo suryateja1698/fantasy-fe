@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import styles from './page.module.css';
 import DateTimePicker from './DateTimePicker';
 
@@ -62,6 +63,9 @@ export default function AdminDashboard() {
     fetchGameweeks();
   }, []);
   
+  const latestGameweek = gameweeks.length > 0 ? gameweeks.reduce((prev, current) => (new Date(prev.end_time) > new Date(current.end_time)) ? prev : current) : null;
+  const minAllowedDate = latestGameweek ? latestGameweek.end_time : undefined;
+
   // Status message
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -79,15 +83,28 @@ export default function AdminDashboard() {
 
   // Gameweek State
   const [gwData, setGwData] = useState({
-    name: 'Gameweek 1', deadline_time: '',
+    name: 'Gameweek 1', deadline_time: '', start_time: '', end_time: ''
   });
+
+  useEffect(() => {
+    if (gameweeks.length > 0) {
+      const highestNum = gameweeks.reduce((max, gw) => {
+        const match = gw.name.match(/Gameweek (\d+)/);
+        if (match) {
+          return Math.max(max, parseInt(match[1], 10));
+        }
+        return max;
+      }, 0);
+      setGwData(prev => ({ ...prev, name: `Gameweek ${highestNum + 1}` }));
+    }
+  }, [gameweeks]);
 
   // Fixture State
   const [fixtureData, setFixtureData] = useState({
     gameweek_id: 1, home_team_id: 1, away_team_id: 2, kickoff_time: '', home_score: 0, away_score: 0, is_finished: false
   });
 
-  const handleSubmit = async (endpoint: string, payload: any) => {
+  const handleSubmit = async (endpoint: string, payload: any): Promise<boolean> => {
     setLoading(true);
     setMessage('');
     setError('');
@@ -105,44 +122,63 @@ export default function AdminDashboard() {
       }
 
       setMessage(`Successfully created ${endpoint}`);
+      setTimeout(() => setMessage(''), 3000);
+      return true;
     } catch (err: any) {
       setError(err.message);
+      return false;
     } finally {
       setLoading(false);
     }
   };
 
-  const handlePlayerSubmit = (e: React.FormEvent) => {
+  const handlePlayerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const selectedClub = clubs.find(c => c.name === playerData.club);
     const realTeamId = selectedClub ? selectedClub.id : 0;
-    handleSubmit('players', { player: { ...playerData, price: Number(playerData.price), real_team_id: realTeamId } });
+    const success = await handleSubmit('players', { player: { ...playerData, price: Number(playerData.price), real_team_id: realTeamId } });
+    if (success) {
+      setPlayerData({ name: '', club: '', position: 'FWD', price: 5.0 });
+    }
   };
 
-  const handleClubSubmit = (e: React.FormEvent) => {
+  const handleClubSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    handleSubmit('clubs', { real_team: clubData });
+    const success = await handleSubmit('clubs', { real_team: clubData });
+    if (success) {
+      setClubData({ name: '', short_name: '', logo_url: '' });
+      fetch('/api/game/clubs').then(res => res.json()).then(data => setClubs(data.clubs || []));
+    }
   };
 
-  const handleGwSubmit = (e: React.FormEvent) => {
+  const handleGwSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const formattedData = {
       ...gwData,
-      deadline_time: new Date(gwData.deadline_time).toISOString()
+      deadline_time: new Date(gwData.deadline_time).toISOString(),
+      start_time: new Date(gwData.start_time).toISOString(),
+      end_time: new Date(gwData.end_time).toISOString(),
     };
-    handleSubmit('gameweeks', { gameweek: formattedData });
+    const success = await handleSubmit('gameweeks', { gameweek: formattedData });
+    if (success) {
+      setGwData({ name: `Gameweek ${gameweeks.length + 2}`, deadline_time: '', start_time: '', end_time: '' });
+      fetch('/api/game/gameweeks').then(res => res.json()).then(data => setGameweeks(data.gameweeks || []));
+    }
   };
 
-  const handleFixtureSubmit = (e: React.FormEvent) => {
+  const handleFixtureSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const formattedData = {
       ...fixtureData,
       gameweek_id: Number(fixtureData.gameweek_id),
       kickoff_time: new Date(fixtureData.kickoff_time).toISOString(),
-      home_team: { id: Number(fixtureData.home_team_id) }, // This depends on your DB model relations, simplified for now
+      home_team: { id: Number(fixtureData.home_team_id) },
       away_team: { id: Number(fixtureData.away_team_id) },
     };
-    handleSubmit('fixtures', { fixture: formattedData });
+    const success = await handleSubmit('fixtures', { fixture: formattedData });
+    if (success) {
+      setFixtureData({ gameweek_id: 1, home_team_id: 1, away_team_id: 2, kickoff_time: '', home_score: 0, away_score: 0, is_finished: false });
+    }
   };
 
   if (isCheckingAuth) {
@@ -151,8 +187,11 @@ export default function AdminDashboard() {
 
   return (
     <div className={styles.container}>
-      <header className={styles.header}>
+      <header className={styles.header} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <h1>Admin Dashboard</h1>
+        <Link href="/" className={styles.homeLink} style={{ color: '#8b949e', textDecoration: 'none', fontWeight: 500, fontSize: '0.95rem' }}>
+          &larr; Back to Home
+        </Link>
       </header>
 
       <div className={styles.nav}>
@@ -257,6 +296,23 @@ export default function AdminDashboard() {
               <DateTimePicker 
                 value={gwData.deadline_time} 
                 onChange={(val) => setGwData({...gwData, deadline_time: val})} 
+                minDate={minAllowedDate}
+              />
+            </div>
+            <div className={styles.formGroup}>
+              <label>Start Time</label>
+              <DateTimePicker 
+                value={gwData.start_time} 
+                onChange={(val) => setGwData({...gwData, start_time: val})} 
+                minDate={minAllowedDate}
+              />
+            </div>
+            <div className={styles.formGroup}>
+              <label>End Time</label>
+              <DateTimePicker 
+                value={gwData.end_time} 
+                onChange={(val) => setGwData({...gwData, end_time: val})} 
+                minDate={gwData.start_time || minAllowedDate}
               />
             </div>
             <button type="submit" className={styles.submitBtn} disabled={loading}>

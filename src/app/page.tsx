@@ -213,9 +213,6 @@ export default function Home() {
           <a href="#" className={`${styles.navLink} ${activeTab === 'home' ? styles.navLinkActive : ''}`} onClick={(e) => { e.preventDefault(); setActiveTab('home'); }}>Home</a>
           <a href="#" className={`${styles.navLink} ${activeTab === 'fixtures' ? styles.navLinkActive : ''}`} onClick={(e) => { e.preventDefault(); setActiveTab('fixtures'); }}>Fixtures</a>
           <a href="#" className={`${styles.navLink} ${activeTab === 'players' ? styles.navLinkActive : ''}`} onClick={(e) => { e.preventDefault(); setActiveTab('players'); }}>Players</a>
-          <a href="#" className={styles.navLink}>Leagues</a>
-          <a href="#" className={styles.navLink}>My Team</a>
-          <a href="#" className={styles.navLink}>Stats</a>
           {currentUser?.is_admin && (
             <a href="/admin" className={styles.navLink} style={{ color: '#10b981' }}>Admin</a>
           )}
