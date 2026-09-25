@@ -32,6 +32,7 @@ export default function AdminDashboard() {
   }, [router]);
   
   const [clubs, setClubs] = useState<any[]>([]);
+  const [gameweeks, setGameweeks] = useState<any[]>([]);
   const [showClubDropdown, setShowClubDropdown] = useState(false);
 
   useEffect(() => {
@@ -46,7 +47,19 @@ export default function AdminDashboard() {
         console.error(err);
       }
     };
+    const fetchGameweeks = async () => {
+      try {
+        const res = await fetch('/api/game/gameweeks');
+        if (res.ok) {
+          const data = await res.json();
+          setGameweeks(data.gameweeks || []);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
     fetchClubs();
+    fetchGameweeks();
   }, []);
   
   // Status message
@@ -257,23 +270,40 @@ export default function AdminDashboard() {
             <h2>Create Fixture</h2>
             <div className={styles.formGroup}>
               <label>Gameweek ID</label>
-              <input type="number" className={styles.input} required 
-                value={fixtureData.gameweek_id} onChange={e => setFixtureData({...fixtureData, gameweek_id: parseInt(e.target.value)})} />
+              <select className={styles.select} required
+                value={fixtureData.gameweek_id} onChange={e => setFixtureData({...fixtureData, gameweek_id: parseInt(e.target.value)})}>
+                <option value={0}>Select Gameweek</option>
+                {gameweeks.map(gw => (
+                  <option key={gw.id} value={gw.id}>{gw.name}</option>
+                ))}
+              </select>
             </div>
             <div className={styles.formGroup}>
               <label>Home Team ID</label>
-              <input type="number" className={styles.input} required 
-                value={fixtureData.home_team_id} onChange={e => setFixtureData({...fixtureData, home_team_id: parseInt(e.target.value)})} />
+              <select className={styles.select} required
+                value={fixtureData.home_team_id} onChange={e => setFixtureData({...fixtureData, home_team_id: parseInt(e.target.value)})}>
+                <option value={0}>Select Home Team</option>
+                {clubs.map(c => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
             </div>
             <div className={styles.formGroup}>
               <label>Away Team ID</label>
-              <input type="number" className={styles.input} required 
-                value={fixtureData.away_team_id} onChange={e => setFixtureData({...fixtureData, away_team_id: parseInt(e.target.value)})} />
+              <select className={styles.select} required
+                value={fixtureData.away_team_id} onChange={e => setFixtureData({...fixtureData, away_team_id: parseInt(e.target.value)})}>
+                <option value={0}>Select Away Team</option>
+                {clubs.map(c => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
             </div>
             <div className={styles.formGroup}>
               <label>Kickoff Time</label>
-              <input type="datetime-local" className={styles.input} required 
-                value={fixtureData.kickoff_time} onChange={e => setFixtureData({...fixtureData, kickoff_time: e.target.value})} />
+              <DateTimePicker 
+                value={fixtureData.kickoff_time} 
+                onChange={(val) => setFixtureData({...fixtureData, kickoff_time: val})} 
+              />
             </div>
             <button type="submit" className={styles.submitBtn} disabled={loading}>
               {loading ? 'Creating...' : 'Create Fixture'}
