@@ -5,13 +5,26 @@ interface Props {
   value: string;
   onChange: (val: string) => void;
   minDate?: string;
+  maxDate?: string;
 }
 
-export default function DateTimePicker({ value, onChange, minDate }: Props) {
+export default function DateTimePicker({ value, onChange, minDate, maxDate }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   
-  const date = value ? new Date(value) : new Date();
+  const getDefaultDate = () => {
+    let d = new Date();
+    if (value) {
+      d = new Date(value);
+    } else if (minDate) {
+      d = new Date(new Date(minDate).getTime() + 60000);
+    } else if (maxDate) {
+      d = new Date(new Date(maxDate).getTime() - 60000);
+    }
+    return d;
+  };
+
+  const date = getDefaultDate();
 
   // state for current view month/year
   const [viewMonth, setViewMonth] = useState(date.getMonth());
@@ -26,13 +39,7 @@ export default function DateTimePicker({ value, onChange, minDate }: Props) {
 
   useEffect(() => {
     if (!isOpen) return; // Only sync when opening to avoid jumpiness while editing
-    let d = new Date();
-    if (value) {
-      d = new Date(value);
-    } else if (minDate) {
-      const md = new Date(minDate);
-      if (d < md) d = md;
-    }
+    let d = getDefaultDate();
     setSelYear(d.getFullYear());
     setSelMonth(d.getMonth());
     setSelDay(d.getDate());
@@ -40,7 +47,7 @@ export default function DateTimePicker({ value, onChange, minDate }: Props) {
     setSelMin(d.getMinutes());
     setViewYear(d.getFullYear());
     setViewMonth(d.getMonth());
-  }, [value, minDate, isOpen]);
+  }, [value, minDate, maxDate, isOpen]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -81,15 +88,37 @@ export default function DateTimePicker({ value, onChange, minDate }: Props) {
   };
   
   const isDateDisabled = (day: number | null) => {
-    if (!day || !minDate) return false;
+    if (!day) return false;
     const current = new Date(viewYear, viewMonth, day);
-    const minD = new Date(minDate);
-    minD.setHours(0, 0, 0, 0);
-    return current.getTime() < minD.getTime();
+    if (minDate) {
+      const minD = new Date(minDate);
+      minD.setHours(0, 0, 0, 0);
+      if (current.getTime() < minD.getTime()) return true;
+    }
+    if (maxDate) {
+      const maxD = new Date(maxDate);
+      maxD.setHours(23, 59, 59, 999);
+      if (current.getTime() > maxD.getTime()) return true;
+    }
+    return false;
   };
   
   const minD = minDate ? new Date(minDate) : null;
-  const isTimeValid = !minD || new Date(selYear, selMonth, selDay, selHour, selMin).getTime() >= minD.getTime();
+  const maxD = maxDate ? new Date(maxDate) : null;
+  const time = new Date(selYear, selMonth, selDay, selHour, selMin).getTime();
+  const isTimeValid = (!minD || time >= minD.getTime()) && (!maxD || time <= maxD.getTime());
+
+  const isHourValid = (h: number) => {
+    if (minD && new Date(selYear, selMonth, selDay, h, 59, 59).getTime() < minD.getTime()) return false;
+    if (maxD && new Date(selYear, selMonth, selDay, h, 0, 0).getTime() > maxD.getTime()) return false;
+    return true;
+  };
+
+  const isMinValid = (m: number) => {
+    if (minD && new Date(selYear, selMonth, selDay, selHour, m, 59).getTime() < minD.getTime()) return false;
+    if (maxD && new Date(selYear, selMonth, selDay, selHour, m, 0).getTime() > maxD.getTime()) return false;
+    return true;
+  };
 
   const formattedValue = value ? new Date(value).toLocaleString() : '';
 
@@ -134,20 +163,26 @@ export default function DateTimePicker({ value, onChange, minDate }: Props) {
               <div className={styles.timeHeader}>Time</div>
               <div className={styles.timeColumns}>
                 <div className={styles.scrollCol}>
-                  {[...Array(24)].map((_, h) => (
-                    <div key={h} className={`${styles.timeItem} ${h === selHour ? styles.selectedTime : ''}`}
-                         onClick={() => setSelHour(h)}>
-                      {h.toString().padStart(2, '0')}
-                    </div>
-                  ))}
+                  {[...Array(24)].map((_, h) => {
+                    if (!isHourValid(h)) return null;
+                    return (
+                      <div key={h} className={`${styles.timeItem} ${h === selHour ? styles.selectedTime : ''}`}
+                           onClick={() => setSelHour(h)}>
+                        {h.toString().padStart(2, '0')}
+                      </div>
+                    );
+                  })}
                 </div>
                 <div className={styles.scrollCol}>
-                  {[...Array(60)].map((_, m) => (
-                    <div key={m} className={`${styles.timeItem} ${m === selMin ? styles.selectedTime : ''}`}
-                         onClick={() => setSelMin(m)}>
-                      {m.toString().padStart(2, '0')}
-                    </div>
-                  ))}
+                  {[...Array(60)].map((_, m) => {
+                    if (!isMinValid(m)) return null;
+                    return (
+                      <div key={m} className={`${styles.timeItem} ${m === selMin ? styles.selectedTime : ''}`}
+                           onClick={() => setSelMin(m)}>
+                        {m.toString().padStart(2, '0')}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>

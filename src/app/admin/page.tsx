@@ -1,14 +1,20 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import styles from './page.module.css';
 import DateTimePicker from './DateTimePicker';
 
-export default function AdminDashboard() {
+function AdminDashboardContent() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'player' | 'gameweek' | 'fixture' | 'club'>('player');
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  
+  const tabQuery = searchParams.get('tab');
+  const initialTab = (tabQuery === 'gameweek' || tabQuery === 'fixture' || tabQuery === 'club') ? tabQuery : 'player';
+  
+  const [activeTab, setActiveTab] = useState<'player' | 'gameweek' | 'fixture' | 'club'>(initialTab);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   useEffect(() => {
@@ -214,25 +220,45 @@ export default function AdminDashboard() {
       <div className={styles.nav}>
         <button 
           className={`${styles.navBtn} ${activeTab === 'player' ? styles.activeNavBtn : ''}`}
-          onClick={() => { setActiveTab('player'); setMessage(''); setError(''); }}
+          onClick={() => {
+            setActiveTab('player');
+            setMessage('');
+            setError('');
+            router.push(`${pathname}?tab=player`);
+          }}
         >
           Players
         </button>
         <button 
           className={`${styles.navBtn} ${activeTab === 'gameweek' ? styles.activeNavBtn : ''}`}
-          onClick={() => { setActiveTab('gameweek'); setMessage(''); setError(''); }}
+          onClick={() => {
+            setActiveTab('gameweek');
+            setMessage('');
+            setError('');
+            router.push(`${pathname}?tab=gameweek`);
+          }}
         >
           Gameweeks
         </button>
         <button 
           className={`${styles.navBtn} ${activeTab === 'fixture' ? styles.activeNavBtn : ''}`}
-          onClick={() => { setActiveTab('fixture'); setMessage(''); setError(''); }}
+          onClick={() => {
+            setActiveTab('fixture');
+            setMessage('');
+            setError('');
+            router.push(`${pathname}?tab=fixture`);
+          }}
         >
           Fixtures
         </button>
         <button 
           className={`${styles.navBtn} ${activeTab === 'club' ? styles.activeNavBtn : ''}`}
-          onClick={() => { setActiveTab('club'); setMessage(''); setError(''); }}
+          onClick={() => {
+            setActiveTab('club');
+            setMessage('');
+            setError('');
+            router.push(`${pathname}?tab=club`);
+          }}
         >
           Clubs
         </button>
@@ -425,6 +451,8 @@ export default function AdminDashboard() {
               <DateTimePicker 
                 value={fixtureData.kickoff_time} 
                 onChange={(val) => setFixtureData({...fixtureData, kickoff_time: val})} 
+                minDate={gameweeks.find(gw => gw.id === fixtureData.gameweek_id)?.start_time}
+                maxDate={gameweeks.find(gw => gw.id === fixtureData.gameweek_id)?.end_time}
               />
             </div>
             <button type="submit" className={styles.submitBtn} disabled={loading}>
@@ -463,5 +491,13 @@ export default function AdminDashboard() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AdminDashboard() {
+  return (
+    <Suspense fallback={<div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}><h2>Loading...</h2></div>}>
+      <AdminDashboardContent />
+    </Suspense>
   );
 }
