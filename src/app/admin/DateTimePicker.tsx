@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react';
-import styles from './DateTimePicker.module.css';
 
 interface Props {
   value: string;
@@ -26,11 +25,9 @@ export default function DateTimePicker({ value, onChange, minDate, maxDate }: Pr
 
   const date = getDefaultDate();
 
-  // state for current view month/year
   const [viewMonth, setViewMonth] = useState(date.getMonth());
   const [viewYear, setViewYear] = useState(date.getFullYear());
   
-  // selected date state
   const [selDay, setSelDay] = useState(date.getDate());
   const [selMonth, setSelMonth] = useState(date.getMonth());
   const [selYear, setSelYear] = useState(date.getFullYear());
@@ -38,7 +35,7 @@ export default function DateTimePicker({ value, onChange, minDate, maxDate }: Pr
   const [selMin, setSelMin] = useState(date.getMinutes());
 
   useEffect(() => {
-    if (!isOpen) return; // Only sync when opening to avoid jumpiness while editing
+    if (!isOpen) return;
     let d = getDefaultDate();
     setSelYear(d.getFullYear());
     setSelMonth(d.getMonth());
@@ -68,15 +65,11 @@ export default function DateTimePicker({ value, onChange, minDate, maxDate }: Pr
   };
 
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const firstDay = new Date(viewYear, viewMonth, 1).getDay(); // 0 is Sun
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay();
 
   const days = [];
-  for (let i = 0; i < firstDay; i++) {
-    days.push(null);
-  }
-  for (let i = 1; i <= daysInMonth; i++) {
-    days.push(i);
-  }
+  for (let i = 0; i < firstDay; i++) days.push(null);
+  for (let i = 1; i <= daysInMonth; i++) days.push(i);
 
   const changeMonth = (diff: number) => {
     let newM = viewMonth + diff;
@@ -123,29 +116,36 @@ export default function DateTimePicker({ value, onChange, minDate, maxDate }: Pr
   const formattedValue = value ? new Date(value).toLocaleString() : '';
 
   return (
-    <div className={styles.pickerContainer} ref={containerRef}>
-      <input type="text" className={styles.input} required readOnly
-             value={formattedValue} 
-             onClick={() => setIsOpen(true)}
-             placeholder="Select deadline..." />
+    <div className="relative w-full" ref={containerRef}>
+      <input 
+        type="text" 
+        className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-transparent outline-none cursor-pointer" 
+        required 
+        readOnly
+        value={formattedValue} 
+        onClick={() => setIsOpen(true)}
+        placeholder="Select deadline..." 
+      />
       
       {isOpen && (
-        <div className={styles.dropdown}>
-          <div className={styles.header}>Date-Time Picker</div>
-          <div className={styles.body}>
-            <div className={styles.calendarSection}>
-              <div className={styles.monthNav}>
-                <button type="button" onClick={() => changeMonth(-1)}>{"<"}</button>
-                <span>{new Date(viewYear, viewMonth).toLocaleString('default', { month: 'long', year: 'numeric' })}</span>
-                <button type="button" onClick={() => changeMonth(1)}>{">"}</button>
+        <div className="absolute top-full left-0 mt-2 bg-white border border-gray-100 rounded-xl shadow-xl z-50 p-4 w-[340px]">
+          <div className="font-bold text-gray-800 mb-4 pb-2 border-b border-gray-100">Date & Time</div>
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <div className="flex justify-between items-center mb-4">
+                <button type="button" onClick={() => changeMonth(-1)} className="p-1 hover:bg-gray-100 rounded text-gray-600">&lt;</button>
+                <span className="font-medium text-sm text-gray-700">{new Date(viewYear, viewMonth).toLocaleString('default', { month: 'long', year: 'numeric' })}</span>
+                <button type="button" onClick={() => changeMonth(1)} className="p-1 hover:bg-gray-100 rounded text-gray-600">&gt;</button>
               </div>
-              <div className={styles.gridHeader}>
+              <div className="grid grid-cols-7 gap-1 text-center text-xs text-gray-400 mb-2 font-medium">
                 <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
               </div>
-              <div className={styles.grid}>
+              <div className="grid grid-cols-7 gap-1 text-sm">
                 {days.map((d, i) => (
                   <div key={i} 
-                       className={`${styles.day} ${d === selDay && viewMonth === selMonth && viewYear === selYear ? styles.selectedDay : ''} ${isDateDisabled(d) ? styles.disabledDay : ''}`}
+                       className={`h-8 w-8 flex items-center justify-center rounded-full cursor-pointer transition-colors
+                         ${d === selDay && viewMonth === selMonth && viewYear === selYear ? 'bg-emerald-500 text-white font-bold shadow-md' : 'text-gray-700 hover:bg-gray-100'} 
+                         ${isDateDisabled(d) ? 'opacity-30 pointer-events-none' : ''}`}
                        onClick={() => {
                          if (d && !isDateDisabled(d)) {
                            setSelDay(d);
@@ -159,25 +159,25 @@ export default function DateTimePicker({ value, onChange, minDate, maxDate }: Pr
               </div>
             </div>
             
-            <div className={styles.timeSection}>
-              <div className={styles.timeHeader}>Time</div>
-              <div className={styles.timeColumns}>
-                <div className={styles.scrollCol}>
+            <div className="w-16 border-l border-gray-100 pl-4 flex flex-col items-center">
+              <div className="text-xs font-bold text-gray-400 mb-3 uppercase tracking-wider">Time</div>
+              <div className="flex gap-1 h-[180px]">
+                <div className="flex-1 overflow-y-auto no-scrollbar pr-1 flex flex-col gap-1">
                   {[...Array(24)].map((_, h) => {
                     if (!isHourValid(h)) return null;
                     return (
-                      <div key={h} className={`${styles.timeItem} ${h === selHour ? styles.selectedTime : ''}`}
+                      <div key={h} className={`py-1 text-center text-sm rounded cursor-pointer transition-colors ${h === selHour ? 'bg-emerald-100 text-emerald-700 font-bold' : 'text-gray-600 hover:bg-gray-50'}`}
                            onClick={() => setSelHour(h)}>
                         {h.toString().padStart(2, '0')}
                       </div>
                     );
                   })}
                 </div>
-                <div className={styles.scrollCol}>
+                <div className="flex-1 overflow-y-auto no-scrollbar pl-1 flex flex-col gap-1 border-l border-gray-50">
                   {[...Array(60)].map((_, m) => {
                     if (!isMinValid(m)) return null;
                     return (
-                      <div key={m} className={`${styles.timeItem} ${m === selMin ? styles.selectedTime : ''}`}
+                      <div key={m} className={`py-1 text-center text-sm rounded cursor-pointer transition-colors ${m === selMin ? 'bg-emerald-100 text-emerald-700 font-bold' : 'text-gray-600 hover:bg-gray-50'}`}
                            onClick={() => setSelMin(m)}>
                         {m.toString().padStart(2, '0')}
                       </div>
@@ -187,10 +187,10 @@ export default function DateTimePicker({ value, onChange, minDate, maxDate }: Pr
               </div>
             </div>
           </div>
-          <div className={styles.footer}>
-            {!isTimeValid && <span style={{color: '#ff7b72', fontSize: '0.8rem', marginRight: 'auto', alignSelf: 'center'}}>Invalid time</span>}
-            <button type="button" className={styles.cancelBtn} onClick={() => setIsOpen(false)}>Cancel</button>
-            <button type="button" className={styles.applyBtn} onClick={handleApply} disabled={!isTimeValid} style={{ opacity: isTimeValid ? 1 : 0.5, cursor: isTimeValid ? 'pointer' : 'not-allowed' }}>Apply</button>
+          <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-gray-100 items-center">
+            {!isTimeValid && <span className="text-red-500 text-xs mr-auto font-medium">Invalid time</span>}
+            <button type="button" className="px-4 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-lg transition-colors" onClick={() => setIsOpen(false)}>Cancel</button>
+            <button type="button" className="px-4 py-1.5 text-sm font-medium bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed" onClick={handleApply} disabled={!isTimeValid}>Apply</button>
           </div>
         </div>
       )}
