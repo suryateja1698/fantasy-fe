@@ -34,6 +34,7 @@ export default function AdminDashboard() {
   
   const [clubs, setClubs] = useState<any[]>([]);
   const [gameweeks, setGameweeks] = useState<any[]>([]);
+  const [players, setPlayers] = useState<any[]>([]);
   const [showClubDropdown, setShowClubDropdown] = useState(false);
 
   useEffect(() => {
@@ -59,8 +60,20 @@ export default function AdminDashboard() {
         console.error(err);
       }
     };
+    const fetchPlayers = async () => {
+      try {
+        const res = await fetch('/api/game/players');
+        if (res.ok) {
+          const data = await res.json();
+          setPlayers(data.players || []);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
     fetchClubs();
     fetchGameweeks();
+    fetchPlayers();
   }, []);
   
   const latestGameweek = gameweeks.length > 0 ? gameweeks.reduce((prev, current) => (new Date(prev.end_time) > new Date(current.end_time)) ? prev : current) : null;
@@ -139,6 +152,7 @@ export default function AdminDashboard() {
     const success = await handleSubmit('players', { player: { ...playerData, price: Number(playerData.price), real_team_id: realTeamId } });
     if (success) {
       setPlayerData({ name: '', club: '', position: 'FWD', price: 5.0 });
+      fetch('/api/game/players').then(res => res.json()).then(data => setPlayers(data.players || []));
     }
   };
 
@@ -178,8 +192,11 @@ export default function AdminDashboard() {
     const success = await handleSubmit('fixtures', { fixture: formattedData });
     if (success) {
       setFixtureData({ gameweek_id: 1, home_team_id: 1, away_team_id: 2, kickoff_time: '', home_score: 0, away_score: 0, is_finished: false });
+      fetch('/api/game/gameweeks').then(res => res.json()).then(data => setGameweeks(data.gameweeks || []));
     }
   };
+
+  const allFixtures = gameweeks.flatMap(gw => gw.fixtures || []);
 
   if (isCheckingAuth) {
     return <div className={styles.container} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}><h2>Loading...</h2></div>;
@@ -199,32 +216,81 @@ export default function AdminDashboard() {
           className={`${styles.navBtn} ${activeTab === 'player' ? styles.activeNavBtn : ''}`}
           onClick={() => { setActiveTab('player'); setMessage(''); setError(''); }}
         >
-          Add Player
+          Players
         </button>
         <button 
           className={`${styles.navBtn} ${activeTab === 'gameweek' ? styles.activeNavBtn : ''}`}
           onClick={() => { setActiveTab('gameweek'); setMessage(''); setError(''); }}
         >
-          Add Gameweek
+          Gameweeks
         </button>
         <button 
           className={`${styles.navBtn} ${activeTab === 'fixture' ? styles.activeNavBtn : ''}`}
           onClick={() => { setActiveTab('fixture'); setMessage(''); setError(''); }}
         >
-          Add Fixture
+          Fixtures
         </button>
         <button 
           className={`${styles.navBtn} ${activeTab === 'club' ? styles.activeNavBtn : ''}`}
           onClick={() => { setActiveTab('club'); setMessage(''); setError(''); }}
         >
-          Add Club
+          Clubs
         </button>
       </div>
 
       {message && <div className={styles.message}>{message}</div>}
       {error && <div className={styles.error}>{error}</div>}
 
-      <div className={styles.card}>
+      <div className={styles.contentWrapper}>
+        <div className={styles.listPanel}>
+          {activeTab === 'player' && (
+            <>
+              <h2>Players</h2>
+              {players.length === 0 ? <p>No players found.</p> : null}
+              {players.map(p => (
+                <div key={p.id} className={styles.listItem}>
+                  {p.name} - {p.club} ({p.position})
+                </div>
+              ))}
+            </>
+          )}
+          {activeTab === 'gameweek' && (
+            <>
+              <h2>Gameweeks</h2>
+              {gameweeks.length === 0 ? <p>No gameweeks found.</p> : null}
+              {gameweeks.map(gw => (
+                <div key={gw.id} className={styles.listItem}>
+                  {gw.name}
+                </div>
+              ))}
+            </>
+          )}
+          {activeTab === 'fixture' && (
+            <>
+              <h2>Fixtures</h2>
+              {allFixtures.length === 0 ? <p>No fixtures found.</p> : null}
+              {allFixtures.map(f => (
+                <div key={f.id} className={styles.listItem}>
+                  {f.home_team?.short_name} vs {f.away_team?.short_name} 
+                </div>
+              ))}
+            </>
+          )}
+          {activeTab === 'club' && (
+            <>
+              <h2>Clubs</h2>
+              {clubs.length === 0 ? <p>No clubs found.</p> : null}
+              {clubs.map(c => (
+                <div key={c.id} className={styles.listItem}>
+                  {c.name} ({c.short_name})
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+
+        <div className={styles.formPanel}>
+          <div className={styles.card}>
         {activeTab === 'player' && (
           <form onSubmit={handlePlayerSubmit}>
             <h2>Create Player</h2>
@@ -393,6 +459,8 @@ export default function AdminDashboard() {
             </button>
           </form>
         )}
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -60,6 +60,42 @@
   margin-bottom: 2rem;
 }
 
+.contentWrapper {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+}
+
+.listPanel {
+  flex: 1;
+  background-color: #161b22;
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 1.5rem;
+}
+
+.listPanel h2 {
+  margin-top: 0;
+  color: #fff;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #30363d;
+  padding-bottom: 0.5rem;
+}
+
+.listItem {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #30363d;
+  color: #c9d1d9;
+}
+
+.listItem:last-child {
+  border-bottom: none;
+}
+
+.formPanel {
+  flex: 1;
+}
+
 .card h2 {
   margin-top: 0;
   color: #fff;
