@@ -140,6 +140,7 @@ function HomeContent() {
   
   const [gameweeks, setGameweeks] = useState<Gameweek[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
+  const [clubs, setClubs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -247,6 +248,7 @@ function HomeContent() {
 
       setGameweeks(gws);
       setPlayers(plData.players || []);
+      setClubs(clubsList);
 
       if (uniqueClubs.length === 0 && clubsList.length > 0) {
         setUniqueClubs(clubsList.map((c: any) => c.name).sort());
@@ -556,6 +558,26 @@ function HomeContent() {
                     )}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'clubs' && (
+            <div className="max-w-6xl mx-auto">
+              <h1 className="text-3xl font-bold text-gray-900 mb-8">Clubs</h1>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                {clubs.map((c, idx) => (
+                  <div key={c.id || idx} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex flex-col items-center justify-center gap-4 hover:shadow-md hover:border-blue-200 transition-all cursor-pointer">
+                    <img src={getDummyClubLogo(c.name)} alt={c.name} className="w-20 h-20 rounded-2xl shadow-sm" />
+                    <div className="text-center">
+                      <h3 className="text-lg font-bold text-gray-900">{c.name}</h3>
+                      <span className="px-2.5 py-1 bg-gray-50 text-gray-600 font-bold text-xs rounded-md border border-gray-200 mt-2 inline-block">{c.short_name}</span>
+                    </div>
+                  </div>
+                ))}
+                {clubs.length === 0 && !loading && (
+                  <div className="col-span-full py-12 text-center text-gray-500">No clubs found.</div>
+                )}
               </div>
             </div>
           )}
