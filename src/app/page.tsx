@@ -136,7 +136,7 @@ function HomeContent() {
   const [positionFilter, setPositionFilter] = useState('All Positions');
   const [clubFilter, setClubFilter] = useState('All Clubs');
   const [uniqueClubs, setUniqueClubs] = useState<string[]>([]);
-  const [fixtureGameweekFilter, setFixtureGameweekFilter] = useState<number | 'All'>('All');
+  const [fixtureGameweekFilter, setFixtureGameweekFilter] = useState<number>(0);
   
   const [gameweeks, setGameweeks] = useState<Gameweek[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
@@ -152,7 +152,7 @@ function HomeContent() {
       const nextGw = gameweeks.find(gw => !gw.is_finished) || gameweeks[gameweeks.length - 1];
       setActiveGameweek(nextGw);
       
-      if (fixtureGameweekFilter === 'All') {
+      if (fixtureGameweekFilter === 0) {
         const now = new Date();
         const currentOrUpcoming = gameweeks.find((gw: Gameweek) => new Date(gw.end_time) > now);
         setFixtureGameweekFilter(currentOrUpcoming ? currentOrUpcoming.id : gameweeks[gameweeks.length - 1].id);
@@ -406,14 +406,13 @@ function HomeContent() {
                 <select 
                   className="bg-white border border-gray-200 text-gray-700 rounded-lg px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none shadow-sm cursor-pointer" 
                   value={fixtureGameweekFilter} 
-                  onChange={(e) => setFixtureGameweekFilter(e.target.value === 'All' ? 'All' : parseInt(e.target.value))}
+                  onChange={(e) => setFixtureGameweekFilter(parseInt(e.target.value))}
                 >
-                  <option value="All">All Gameweeks</option>
                   {gameweeks.map(gw => <option key={gw.id} value={gw.id}>{gw.name}</option>)}
                 </select>
               </div>
               <div className="space-y-8">
-                {(fixtureGameweekFilter === 'All' ? gameweeks : gameweeks.filter(gw => gw.id === fixtureGameweekFilter)).map((gw) => (
+                {gameweeks.filter(gw => gw.id === fixtureGameweekFilter).map((gw) => (
                   <div key={gw.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
                     <div className="bg-gray-50 border-b border-gray-100 px-6 py-4 flex items-center justify-between">
                       <h3 className="text-lg font-bold text-gray-900">{gw.name}</h3>

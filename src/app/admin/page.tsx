@@ -130,7 +130,7 @@ function AdminDashboardContent() {
   const [showClubDropdown, setShowClubDropdown] = useState(false);
   const [adminPositionFilter, setAdminPositionFilter] = useState('All');
   const [adminClubFilter, setAdminClubFilter] = useState('All');
-  const [adminGameweekFilter, setAdminGameweekFilter] = useState<number | 'All'>('All');
+  const [adminGameweekFilter, setAdminGameweekFilter] = useState<number>(0);
   const [fixtures, setFixtures] = useState<any[]>([]);
 
   useEffect(() => {
@@ -151,8 +151,7 @@ function AdminDashboardContent() {
   useEffect(() => {
     const fetchFixtures = async () => {
       try {
-        const gwParam = adminGameweekFilter === 'All' ? '' : adminGameweekFilter;
-        const res = await fetch(`/api/game/fixtures?gameweek_id=${gwParam}`);
+        const res = await fetch(`/api/game/fixtures?gameweek_id=${adminGameweekFilter}`);
         if (res.ok) {
           const data = await res.json();
           setFixtures(data.fixtures || []);
@@ -161,7 +160,7 @@ function AdminDashboardContent() {
         console.error(err);
       }
     };
-    if (adminGameweekFilter !== undefined) {
+    if (adminGameweekFilter !== 0) {
       fetchFixtures();
     }
   }, [adminGameweekFilter]);
@@ -305,8 +304,9 @@ function AdminDashboardContent() {
     const success = await handleSubmit('fixtures', { fixture: formattedData });
     if (success) {
       setFixtureData({ gameweek_id: 1, home_team_id: 1, away_team_id: 2, kickoff_time: '', home_score: 0, away_score: 0, is_finished: false });
-      const gwParam = adminGameweekFilter === 'All' ? '' : adminGameweekFilter;
-      fetch(`/api/game/fixtures?gameweek_id=${gwParam}`).then(res => res.json()).then(data => setFixtures(data.fixtures || []));
+      if (adminGameweekFilter !== 0) {
+        fetch(`/api/game/fixtures?gameweek_id=${adminGameweekFilter}`).then(res => res.json()).then(data => setFixtures(data.fixtures || []));
+      }
     }
   };
 
@@ -376,8 +376,7 @@ function AdminDashboardContent() {
 
           {activeTab === 'fixture' && (
             <div className="flex gap-4 mb-4">
-              <select className="bg-white border border-gray-200 text-gray-700 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none shadow-sm" value={adminGameweekFilter} onChange={(e) => setAdminGameweekFilter(e.target.value === 'All' ? 'All' : parseInt(e.target.value))}>
-                <option value="All">All Gameweeks</option>
+              <select className="bg-white border border-gray-200 text-gray-700 rounded-lg px-4 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none shadow-sm" value={adminGameweekFilter} onChange={(e) => setAdminGameweekFilter(parseInt(e.target.value))}>
                 {gameweeks.map(gw => <option key={gw.id} value={gw.id}>{gw.name}</option>)}
               </select>
             </div>
