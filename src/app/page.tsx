@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
 type RealTeam = {
@@ -65,11 +65,11 @@ const Sidebar = ({ activeTab, setActiveTab, isAdmin }: { activeTab: string, setA
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
         <span>Players</span>
       </button>
-      <button className="px-4 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors">
+      <button onClick={() => setActiveTab('clubs')} className={`px-4 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors ${activeTab === 'clubs' ? 'text-gray-900 bg-gray-50' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
         <span>Clubs</span>
       </button>
-      <button className="px-4 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors">
+      <button onClick={() => setActiveTab('leaderboard')} className={`px-4 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors ${activeTab === 'leaderboard' ? 'text-gray-900 bg-gray-50' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0" /></svg>
         <span>Leaderboard</span>
       </button>
@@ -120,14 +120,23 @@ const Topbar = ({ currentUser, onLogout }: { currentUser: any, onLogout: () => v
   );
 };
 
-export default function Home() {
+function HomeContent() {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'home' | 'fixtures' | 'players'>('home');
+  const searchParams = useSearchParams();
+  const tabQuery = searchParams.get('tab');
+  const initialTab = (tabQuery === 'fixtures' || tabQuery === 'players' || tabQuery === 'clubs' || tabQuery === 'leaderboard') ? tabQuery : 'home';
+  const [activeTab, setActiveTab] = useState<'home' | 'fixtures' | 'players' | 'clubs' | 'leaderboard'>(initialTab);
+
+  const handleTabChange = (tab: any) => {
+    setActiveTab(tab);
+    router.push(`/?tab=${tab}`);
+  };
   const [sortBy, setSortBy] = useState('total_points');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [positionFilter, setPositionFilter] = useState('All Positions');
   const [clubFilter, setClubFilter] = useState('All Clubs');
   const [uniqueClubs, setUniqueClubs] = useState<string[]>([]);
+  const [fixtureGameweekFilter, setFixtureGameweekFilter] = useState<number | 'All'>('All');
   
   const [gameweeks, setGameweeks] = useState<Gameweek[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
@@ -142,6 +151,12 @@ export default function Home() {
     if (gameweeks.length > 0) {
       const nextGw = gameweeks.find(gw => !gw.is_finished) || gameweeks[gameweeks.length - 1];
       setActiveGameweek(nextGw);
+      
+      if (fixtureGameweekFilter === 'All') {
+        const now = new Date();
+        const currentOrUpcoming = gameweeks.find((gw: Gameweek) => new Date(gw.end_time) > now);
+        setFixtureGameweekFilter(currentOrUpcoming ? currentOrUpcoming.id : gameweeks[gameweeks.length - 1].id);
+      }
     }
   }, [gameweeks]);
 
@@ -188,6 +203,8 @@ export default function Home() {
       let gwRes = await fetch('/api/game/gameweeks');
       let plRes = await fetch(`/api/game/players${query}`);
       let userRes = await fetch('/api/users/me');
+      let fixRes = await fetch('/api/game/fixtures');
+      let clubRes = await fetch('/api/game/clubs');
 
       if (gwRes.status === 401 || plRes.status === 401 || userRes.status === 401) {
         const refreshRes = await fetch('/api/users/refresh', { method: 'POST' });
@@ -195,13 +212,15 @@ export default function Home() {
           gwRes = await fetch('/api/game/gameweeks');
           plRes = await fetch(`/api/game/players${query}`);
           userRes = await fetch('/api/users/me');
+          fixRes = await fetch('/api/game/fixtures');
+          clubRes = await fetch('/api/game/clubs');
         } else {
           router.push('/login');
           return;
         }
       }
 
-      if (!gwRes.ok || !plRes.ok) {
+      if (!gwRes.ok || !plRes.ok || !fixRes.ok || !clubRes.ok) {
         if (gwRes.status === 401 || plRes.status === 401) {
           router.push('/login');
           return;
@@ -211,24 +230,26 @@ export default function Home() {
 
       const gwData = await gwRes.json();
       const plData = await plRes.json();
+      const fixData = await fixRes.json();
+      const clubData = await clubRes.json();
       if (userRes.ok) {
         const userData = await userRes.json();
         setCurrentUser(userData.user);
       }
 
       const gws = gwData.gameweeks || [];
+      const fixtures = fixData.fixtures || [];
+      const clubsList = clubData.clubs || [];
+      
+      gws.forEach((gw: Gameweek) => {
+        gw.fixtures = fixtures.filter((f: Fixture) => f.gameweek_id === gw.id);
+      });
+
       setGameweeks(gws);
       setPlayers(plData.players || []);
 
-      if (uniqueClubs.length === 0 && gws.length > 0) {
-        const clubsSet = new Set<string>();
-        gws.forEach((gw: Gameweek) => {
-          gw.fixtures.forEach(f => {
-            clubsSet.add(f.home_team.name);
-            clubsSet.add(f.away_team.name);
-          });
-        });
-        setUniqueClubs(Array.from(clubsSet).sort());
+      if (uniqueClubs.length === 0 && clubsList.length > 0) {
+        setUniqueClubs(clubsList.map((c: any) => c.name).sort());
       }
     } catch (err) {
       console.error(err);
@@ -270,7 +291,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#f9fafb] text-gray-900 font-sans flex">
-      <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} isAdmin={currentUser?.is_admin} />
+      <Sidebar activeTab={activeTab} setActiveTab={handleTabChange} isAdmin={currentUser?.is_admin} />
       
       <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
         <Topbar currentUser={currentUser} onLogout={handleLogout} />
@@ -287,10 +308,10 @@ export default function Home() {
                   <h1 className="text-4xl font-extrabold text-gray-900 mb-4 leading-tight">Build Your Ultimate Squad</h1>
                   <p className="text-gray-600 mb-8">Pick players, compete with friends and dominate the league.</p>
                   <div className="flex gap-4">
-                    <button onClick={() => setActiveTab('fixtures')} className="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-2.5 px-6 rounded-lg transition-colors shadow-sm flex items-center gap-2">
+                    <button onClick={() => handleTabChange('fixtures')} className="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-2.5 px-6 rounded-lg transition-colors shadow-sm flex items-center gap-2">
                       View Fixtures <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clipRule="evenodd" /></svg>
                     </button>
-                    <button onClick={() => setActiveTab('players')} className="bg-white border border-gray-200 hover:border-gray-300 text-gray-700 font-semibold py-2.5 px-6 rounded-lg transition-colors shadow-sm">
+                    <button onClick={() => handleTabChange('players')} className="bg-white border border-gray-200 hover:border-gray-300 text-gray-700 font-semibold py-2.5 px-6 rounded-lg transition-colors shadow-sm">
                       Explore Players
                     </button>
                   </div>
@@ -356,7 +377,7 @@ export default function Home() {
 
               {/* Action Cards */}
               <div className="grid grid-cols-2 gap-6">
-                <div onClick={() => setActiveTab('fixtures')} className="bg-white rounded-xl p-6 border border-gray-100 shadow-sm hover:shadow-md hover:border-emerald-200 transition-all cursor-pointer group flex flex-col gap-4">
+                <div onClick={() => handleTabChange('fixtures')} className="bg-white rounded-xl p-6 border border-gray-100 shadow-sm hover:shadow-md hover:border-emerald-200 transition-all cursor-pointer group flex flex-col gap-4">
                   <div className="w-12 h-12 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white transition-colors">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg>
                   </div>
@@ -365,7 +386,7 @@ export default function Home() {
                     <p className="text-gray-500 text-sm">Check upcoming match schedules and plan your team accordingly.</p>
                   </div>
                 </div>
-                <div onClick={() => setActiveTab('players')} className="bg-white rounded-xl p-6 border border-gray-100 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all cursor-pointer group flex flex-col gap-4">
+                <div onClick={() => handleTabChange('players')} className="bg-white rounded-xl p-6 border border-gray-100 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all cursor-pointer group flex flex-col gap-4">
                   <div className="w-12 h-12 rounded-lg bg-indigo-50 text-indigo-500 flex items-center justify-center group-hover:bg-indigo-500 group-hover:text-white transition-colors">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-6 h-6"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
                   </div>
@@ -380,9 +401,19 @@ export default function Home() {
 
           {activeTab === 'fixtures' && (
             <div className="max-w-4xl mx-auto">
-              <h1 className="text-3xl font-bold text-gray-900 mb-8">Fixtures</h1>
+              <div className="flex items-center justify-between mb-8">
+                <h1 className="text-3xl font-bold text-gray-900">Fixtures</h1>
+                <select 
+                  className="bg-white border border-gray-200 text-gray-700 rounded-lg px-4 py-2.5 text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none shadow-sm cursor-pointer" 
+                  value={fixtureGameweekFilter} 
+                  onChange={(e) => setFixtureGameweekFilter(e.target.value === 'All' ? 'All' : parseInt(e.target.value))}
+                >
+                  <option value="All">All Gameweeks</option>
+                  {gameweeks.map(gw => <option key={gw.id} value={gw.id}>{gw.name}</option>)}
+                </select>
+              </div>
               <div className="space-y-8">
-                {gameweeks.map((gw) => (
+                {(fixtureGameweekFilter === 'All' ? gameweeks : gameweeks.filter(gw => gw.id === fixtureGameweekFilter)).map((gw) => (
                   <div key={gw.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
                     <div className="bg-gray-50 border-b border-gray-100 px-6 py-4 flex items-center justify-between">
                       <h3 className="text-lg font-bold text-gray-900">{gw.name}</h3>
@@ -532,5 +563,13 @@ export default function Home() {
         </main>
       </div>
     </div>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<div className="flex justify-center items-center h-screen bg-gray-50"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-500"></div></div>}>
+      <HomeContent />
+    </Suspense>
   );
 }
