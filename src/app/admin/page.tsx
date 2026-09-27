@@ -230,6 +230,93 @@ function AdminDashboardContent() {
 
   const [fixtureData, setFixtureData] = useState({ gameweek_id: 1, home_team_id: 1, away_team_id: 2, kickoff_time: '', home_score: 0, away_score: 0, is_finished: false });
 
+  const [selectedFixtureForStats, setSelectedFixtureForStats] = useState<any>(null);
+  const [statsTeamFilter, setStatsTeamFilter] = useState<'home' | 'away'>('home');
+  const [fixtureStats, setFixtureStats] = useState<any[]>([]);
+  const [originalStats, setOriginalStats] = useState<any[]>([]);
+  const [statsPlayers, setStatsPlayers] = useState<any[]>([]);
+
+  const fetchStatsAndPlayers = async (fixture: any, teamType: 'home' | 'away') => {
+    setLoading(true);
+    try {
+      const statsRes = await fetch(`/api/admin/fixtures/${fixture.id}/stats`);
+      const statsData = await statsRes.json();
+      const allStats = statsData.stats || [];
+      
+      const teamName = teamType === 'home' ? fixture.home_team.name : fixture.away_team.name;
+      const playersRes = await fetch(`/api/game/players?club=${encodeURIComponent(teamName)}&limit=1000`);
+      const playersData = await playersRes.json();
+      const teamPlayers = playersData.players || [];
+      
+      setStatsPlayers(teamPlayers);
+      
+      const mergedStats = teamPlayers.map((p: any) => {
+        const existingStat = allStats.find((s: any) => s.player_id === p.id);
+        if (existingStat) {
+          return { ...existingStat };
+        }
+        return {
+          player_id: p.id,
+          fixture_id: fixture.id,
+          gameweek_id: fixture.gameweek_id,
+          minutes_played: 0,
+          goals: 0,
+          assists: 0,
+          key_passes: 0,
+          tackles: 0,
+          yellow_cards: 0,
+          red_cards: 0,
+        };
+      });
+      
+      setFixtureStats(mergedStats);
+      setOriginalStats(JSON.parse(JSON.stringify(mergedStats)));
+    } catch (e) {
+      console.error(e);
+      setError('Failed to load stats');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleManageStatsClick = (fixture: any) => {
+    setSelectedFixtureForStats(fixture);
+    setStatsTeamFilter('home');
+    fetchStatsAndPlayers(fixture, 'home');
+  };
+
+  const handleSwitchTeamStats = (newTeam: 'home' | 'away') => {
+    if (JSON.stringify(fixtureStats) !== JSON.stringify(originalStats)) {
+      if (!confirm("You have unsaved changes. Are you sure you want to switch without saving?")) {
+        return;
+      }
+    }
+    setStatsTeamFilter(newTeam);
+    fetchStatsAndPlayers(selectedFixtureForStats, newTeam);
+  };
+
+  const handleSaveStats = async () => {
+    const sanitizedStats = fixtureStats.map(s => ({
+      ...s,
+      minutes_played: s.minutes_played === '' ? 0 : s.minutes_played,
+      goals: s.goals === '' ? 0 : s.goals,
+      assists: s.assists === '' ? 0 : s.assists,
+      key_passes: s.key_passes === '' ? 0 : s.key_passes,
+      tackles: s.tackles === '' ? 0 : s.tackles,
+      yellow_cards: s.yellow_cards === '' ? 0 : s.yellow_cards,
+      red_cards: s.red_cards === '' ? 0 : s.red_cards,
+    }));
+    const success = await handleSubmit(`fixtures/${selectedFixtureForStats.id}/stats`, { stats: sanitizedStats }, 'POST');
+    if (success) {
+      setOriginalStats(JSON.parse(JSON.stringify(fixtureStats)));
+    }
+  };
+
+  const handleStatChange = (playerId: number, field: string, value: string) => {
+    const numValue = value === '' ? '' : parseInt(value, 10);
+    setFixtureStats(prev => prev.map(s => s.player_id === playerId ? { ...s, [field]: numValue } : s));
+  };
+
   const handleSubmit = async (endpoint: string, payload: any, method: string = 'POST'): Promise<boolean> => {
     setLoading(true);
     setMessage('');
@@ -413,8 +500,76 @@ function AdminDashboardContent() {
           )}
 
           <div className="flex gap-8 items-start">
-            <div className="flex-1 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-              <table className="w-full text-left text-sm">
+            {selectedFixtureForStats ? (
+              <div className="flex-1 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <div>
+                    <button onClick={() => setSelectedFixtureForStats(null)} className="text-emerald-500 text-sm font-semibold hover:underline flex items-center gap-1 mb-2">
+                      &larr; Back to Fixtures
+                    </button>
+                    <h2 className="text-xl font-bold text-gray-900">
+                      Manage Stats: {selectedFixtureForStats.home_team?.name} vs {selectedFixtureForStats.away_team?.name}
+                    </h2>
+                  </div>
+                  <button onClick={handleSaveStats} disabled={loading} className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-6 rounded-xl shadow-sm transition-colors">
+                    {loading ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+                
+                <div className="flex bg-gray-50 p-1 rounded-lg w-max mb-6">
+                  <button 
+                    onClick={() => handleSwitchTeamStats('home')}
+                    className={`px-4 py-2 rounded-md text-sm font-bold transition-colors ${statsTeamFilter === 'home' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                  >
+                    Home ({selectedFixtureForStats.home_team?.name})
+                  </button>
+                  <button 
+                    onClick={() => handleSwitchTeamStats('away')}
+                    className={`px-4 py-2 rounded-md text-sm font-bold transition-colors ${statsTeamFilter === 'away' ? 'bg-white text-emerald-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}
+                  >
+                    Away ({selectedFixtureForStats.away_team?.name})
+                  </button>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm border-collapse">
+                    <thead className="bg-gray-50 text-gray-500 border-b border-gray-100">
+                      <tr>
+                        <th className="font-semibold py-3 px-4">Name</th>
+                        <th className="font-semibold py-3 px-4">Mins Played</th>
+                        <th className="font-semibold py-3 px-4">Goals</th>
+                        <th className="font-semibold py-3 px-4">Assists</th>
+                        <th className="font-semibold py-3 px-4">Key Passes</th>
+                        <th className="font-semibold py-3 px-4">Tackles</th>
+                        <th className="font-semibold py-3 px-4">Yellow</th>
+                        <th className="font-semibold py-3 px-4">Red</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {statsPlayers.length === 0 && <tr><td colSpan={8} className="py-8 text-center text-gray-500">No players found for this team.</td></tr>}
+                      {statsPlayers.map(p => {
+                        const stat = fixtureStats.find(s => s.player_id === p.id) || {};
+                        return (
+                          <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
+                            <td className="py-3 px-4 font-bold text-gray-900">{p.name}</td>
+                            <td className="py-3 px-4"><input type="number" min="0" max="120" className="w-16 p-1 border rounded" value={stat.minutes_played ?? ''} onChange={e => handleStatChange(p.id, 'minutes_played', e.target.value)} /></td>
+                            <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.goals ?? ''} onChange={e => handleStatChange(p.id, 'goals', e.target.value)} /></td>
+                            <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.assists ?? ''} onChange={e => handleStatChange(p.id, 'assists', e.target.value)} /></td>
+                            <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.key_passes ?? ''} onChange={e => handleStatChange(p.id, 'key_passes', e.target.value)} /></td>
+                            <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.tackles ?? ''} onChange={e => handleStatChange(p.id, 'tackles', e.target.value)} /></td>
+                            <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.yellow_cards ?? ''} onChange={e => handleStatChange(p.id, 'yellow_cards', e.target.value)} /></td>
+                            <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.red_cards ?? ''} onChange={e => handleStatChange(p.id, 'red_cards', e.target.value)} /></td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex-1 bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                  <table className="w-full text-left text-sm">
                 <thead className="bg-gray-50 text-gray-500 border-b border-gray-100">
                   <tr>
                     <th className="font-semibold py-3 px-6 w-16">#</th>
@@ -492,6 +647,9 @@ function AdminDashboardContent() {
                       <td className="py-4 px-6 text-gray-600">{new Date(f.kickoff_time).toLocaleString()}</td>
                       <td className="py-4 px-6 font-medium text-gray-700">{f.is_finished ? `${f.home_score} - ${f.away_score}` : '-'}</td>
                       <td className="py-4 px-6 text-right">
+                         <button onClick={() => handleManageStatsClick(f)} className="text-gray-400 hover:text-indigo-500 transition-colors mx-1" title="Manage Stats">
+                           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path d="M15.5 2A1.5 1.5 0 0014 3.5v13a1.5 1.5 0 001.5 1.5h1a1.5 1.5 0 001.5-1.5v-13A1.5 1.5 0 0016.5 2h-1zM9.5 6A1.5 1.5 0 008 7.5v9A1.5 1.5 0 009.5 18h1a1.5 1.5 0 001.5-1.5v-9A1.5 1.5 0 0010.5 6h-1zM3.5 10A1.5 1.5 0 002 11.5v5A1.5 1.5 0 003.5 18h1A1.5 1.5 0 006 16.5v-5A1.5 1.5 0 004.5 10h-1z" /></svg>
+                         </button>
                          <button className="text-gray-400 hover:text-emerald-500 transition-colors mx-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" /></svg></button>
                       </td>
                     </tr>
@@ -690,6 +848,8 @@ function AdminDashboardContent() {
                 </form>
               )}
             </div>
+              </>
+            )}
           </div>
         </main>
       </div>
