@@ -248,6 +248,16 @@ function AdminDashboardContent() {
       const playersData = await playersRes.json();
       const teamPlayers = playersData.players || [];
       
+      const positionOrder: Record<string, number> = { FWD: 1, MID: 2, DEF: 3, GK: 4 };
+      teamPlayers.sort((a: any, b: any) => {
+        const orderA = positionOrder[a.position] || 99;
+        const orderB = positionOrder[b.position] || 99;
+        if (orderA === orderB) {
+            return a.name.localeCompare(b.name);
+        }
+        return orderA - orderB;
+      });
+      
       setStatsPlayers(teamPlayers);
       
       const mergedStats = teamPlayers.map((p: any) => {
@@ -264,6 +274,7 @@ function AdminDashboardContent() {
           assists: 0,
           key_passes: 0,
           tackles: 0,
+          clean_sheet: false,
           yellow_cards: 0,
           red_cards: 0,
         };
@@ -303,6 +314,7 @@ function AdminDashboardContent() {
       assists: s.assists === '' ? 0 : s.assists,
       key_passes: s.key_passes === '' ? 0 : s.key_passes,
       tackles: s.tackles === '' ? 0 : s.tackles,
+      clean_sheet: !!s.clean_sheet,
       yellow_cards: s.yellow_cards === '' ? 0 : s.yellow_cards,
       red_cards: s.red_cards === '' ? 0 : s.red_cards,
     }));
@@ -312,9 +324,12 @@ function AdminDashboardContent() {
     }
   };
 
-  const handleStatChange = (playerId: number, field: string, value: string) => {
-    const numValue = value === '' ? '' : parseInt(value, 10);
-    setFixtureStats(prev => prev.map(s => s.player_id === playerId ? { ...s, [field]: numValue } : s));
+  const handleStatChange = (playerId: number, field: string, value: string | boolean) => {
+    let finalValue: any = value;
+    if (typeof value === 'string') {
+      finalValue = value === '' ? '' : parseInt(value, 10);
+    }
+    setFixtureStats(prev => prev.map(s => s.player_id === playerId ? { ...s, [field]: finalValue } : s));
   };
 
   const handleSubmit = async (endpoint: string, payload: any, method: string = 'POST'): Promise<boolean> => {
@@ -541,6 +556,7 @@ function AdminDashboardContent() {
                         <th className="font-semibold py-3 px-4">Assists</th>
                         <th className="font-semibold py-3 px-4">Key Passes</th>
                         <th className="font-semibold py-3 px-4">Tackles</th>
+                        <th className="font-semibold py-3 px-4 text-center">Clean Sheet</th>
                         <th className="font-semibold py-3 px-4">Yellow</th>
                         <th className="font-semibold py-3 px-4">Red</th>
                       </tr>
@@ -551,12 +567,20 @@ function AdminDashboardContent() {
                         const stat = fixtureStats.find(s => s.player_id === p.id) || {};
                         return (
                           <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
-                            <td className="py-3 px-4 font-bold text-gray-900">{p.name}</td>
+                            <td className="py-3 px-4 font-bold text-gray-900">{p.name} <span className="text-xs text-gray-400 font-normal ml-1">({p.position})</span></td>
                             <td className="py-3 px-4"><input type="number" min="0" max="120" className="w-16 p-1 border rounded" value={stat.minutes_played ?? ''} onChange={e => handleStatChange(p.id, 'minutes_played', e.target.value)} /></td>
                             <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.goals ?? ''} onChange={e => handleStatChange(p.id, 'goals', e.target.value)} /></td>
                             <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.assists ?? ''} onChange={e => handleStatChange(p.id, 'assists', e.target.value)} /></td>
                             <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.key_passes ?? ''} onChange={e => handleStatChange(p.id, 'key_passes', e.target.value)} /></td>
                             <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.tackles ?? ''} onChange={e => handleStatChange(p.id, 'tackles', e.target.value)} /></td>
+                            <td className="py-3 px-4 text-center">
+                              <input type="checkbox" className="w-4 h-4 cursor-pointer" 
+                                checked={!!stat.clean_sheet} 
+                                onChange={e => handleStatChange(p.id, 'clean_sheet', e.target.checked)} 
+                                disabled={p.position !== 'DEF' && p.position !== 'GK'} 
+                                title={p.position !== 'DEF' && p.position !== 'GK' ? 'Only defenders and goalkeepers can get a clean sheet' : ''}
+                              />
+                            </td>
                             <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.yellow_cards ?? ''} onChange={e => handleStatChange(p.id, 'yellow_cards', e.target.value)} /></td>
                             <td className="py-3 px-4"><input type="number" min="0" className="w-12 p-1 border rounded" value={stat.red_cards ?? ''} onChange={e => handleStatChange(p.id, 'red_cards', e.target.value)} /></td>
                           </tr>
