@@ -210,6 +210,7 @@ function AdminDashboardContent() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  const [editingPlayerId, setEditingPlayerId] = useState<number | null>(null);
   const [playerData, setPlayerData] = useState({ name: '', club: '', position: 'FWD', price: 5.0 });
   const [clubData, setClubData] = useState({ name: '', short_name: '', logo_url: '' });
   const [gwData, setGwData] = useState({ name: 'Gameweek 1', deadline_time: '', start_time: '', end_time: '' });
@@ -229,24 +230,24 @@ function AdminDashboardContent() {
 
   const [fixtureData, setFixtureData] = useState({ gameweek_id: 1, home_team_id: 1, away_team_id: 2, kickoff_time: '', home_score: 0, away_score: 0, is_finished: false });
 
-  const handleSubmit = async (endpoint: string, payload: any): Promise<boolean> => {
+  const handleSubmit = async (endpoint: string, payload: any, method: string = 'POST'): Promise<boolean> => {
     setLoading(true);
     setMessage('');
     setError('');
 
     try {
       const response = await fetch(`/api/admin/${endpoint}`, {
-        method: 'POST',
+        method: method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: payload ? JSON.stringify(payload) : undefined
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || `Failed to create ${endpoint}`);
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `Failed to ${method === 'POST' ? 'create' : method === 'PUT' ? 'update' : 'delete'} ${endpoint}`);
       }
 
-      setMessage(`Successfully created ${endpoint}`);
+      setMessage(`Successfully ${method === 'POST' ? 'created' : method === 'PUT' ? 'updated' : 'deleted'} ${endpoint.split('/')[0]}`);
       setTimeout(() => setMessage(''), 3000);
       return true;
     } catch (err: any) {
@@ -261,10 +262,39 @@ function AdminDashboardContent() {
     e.preventDefault();
     const selectedClub = clubs.find(c => c.name === playerData.club);
     const realTeamId = selectedClub ? selectedClub.id : 0;
-    const success = await handleSubmit('players', { player: { ...playerData, price: Number(playerData.price), real_team_id: realTeamId } });
+    
+    let success = false;
+    if (editingPlayerId) {
+      success = await handleSubmit(`players/${editingPlayerId}`, { player: { ...playerData, price: Number(playerData.price), real_team_id: realTeamId } }, 'PUT');
+    } else {
+      success = await handleSubmit('players', { player: { ...playerData, price: Number(playerData.price), real_team_id: realTeamId } });
+    }
+
     if (success) {
       setPlayerData({ name: '', club: '', position: 'FWD', price: 5.0 });
+      setEditingPlayerId(null);
       fetch(`/api/game/players?position=${encodeURIComponent(adminPositionFilter)}&club=${encodeURIComponent(adminClubFilter)}`).then(res => res.json()).then(data => setPlayers(data.players || []));
+    }
+  };
+
+  const handleEditPlayerClick = (player: any) => {
+    setEditingPlayerId(player.id);
+    setPlayerData({
+      name: player.name,
+      club: player.club,
+      position: player.position,
+      price: player.price
+    });
+    // Scroll to form (optional, could be handy)
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDeletePlayerClick = async (playerId: number) => {
+    if (confirm("Are you sure you want to delete this player?")) {
+      const success = await handleSubmit(`players/${playerId}`, null, 'DELETE');
+      if (success) {
+        fetch(`/api/game/players?position=${encodeURIComponent(adminPositionFilter)}&club=${encodeURIComponent(adminClubFilter)}`).then(res => res.json()).then(data => setPlayers(data.players || []));
+      }
     }
   };
 
@@ -431,8 +461,8 @@ function AdminDashboardContent() {
                       <td className="py-4 px-6"><span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 font-bold text-xs rounded-md">{p.position}</span></td>
                       <td className="py-4 px-6 font-medium text-gray-700">{p.price.toFixed(1)}</td>
                       <td className="py-4 px-6 text-right">
-                        <button className="text-gray-400 hover:text-emerald-500 transition-colors mx-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" /></svg></button>
-                        <button className="text-gray-400 hover:text-red-500 transition-colors mx-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clipRule="evenodd" /></svg></button>
+                        <button onClick={() => handleEditPlayerClick(p)} className="text-gray-400 hover:text-emerald-500 transition-colors mx-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path d="M2.695 14.763l-1.262 3.154a.5.5 0 00.65.65l3.155-1.262a4 4 0 001.343-.885L17.5 5.5a2.121 2.121 0 00-3-3L3.58 13.42a4 4 0 00-.885 1.343z" /></svg></button>
+                        <button onClick={() => handleDeletePlayerClick(p.id)} className="text-gray-400 hover:text-red-500 transition-colors mx-1"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path fillRule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clipRule="evenodd" /></svg></button>
                       </td>
                     </tr>
                   ))}
@@ -485,10 +515,15 @@ function AdminDashboardContent() {
             <div className="w-[380px] shrink-0 bg-white rounded-2xl shadow-sm border border-gray-100 p-6 self-start sticky top-6">
               {activeTab === 'player' && (
                 <form onSubmit={handlePlayerSubmit}>
-                  <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center gap-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-emerald-500"><path fillRule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clipRule="evenodd" /></svg>
-                    Create New Player
-                  </h2>
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5 text-emerald-500"><path fillRule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clipRule="evenodd" /></svg>
+                      {editingPlayerId ? 'Edit Player' : 'Create New Player'}
+                    </h2>
+                    {editingPlayerId && (
+                      <button type="button" onClick={() => { setEditingPlayerId(null); setPlayerData({ name: '', club: '', position: 'FWD', price: 5.0 }); }} className="text-xs text-gray-500 hover:text-gray-700">Cancel</button>
+                    )}
+                  </div>
                   <div className="space-y-4">
                     <div>
                       <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Name</label>
@@ -534,7 +569,7 @@ function AdminDashboardContent() {
                     </div>
                   </div>
                   <button type="submit" className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-4 rounded-xl mt-8 shadow-sm transition-colors" disabled={loading}>
-                    {loading ? 'Creating...' : 'Create Player'}
+                    {loading ? (editingPlayerId ? 'Updating...' : 'Creating...') : (editingPlayerId ? 'Update Player' : 'Create Player')}
                   </button>
                 </form>
               )}
