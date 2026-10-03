@@ -87,7 +87,7 @@ const Sidebar = ({ activeTab, setActiveTab, isAdmin }: { activeTab: string, setA
   </aside>
 );
 
-const Topbar = ({ currentUser, onLogout }: { currentUser: any, onLogout: () => void }) => {
+const Topbar = ({ currentUser, onLogout, searchQuery, setSearchQuery }: { currentUser: any, onLogout: () => void, searchQuery?: string, setSearchQuery?: (q: string) => void }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   return (
     <header className="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-8 sticky top-0 z-10 w-full">
@@ -96,7 +96,10 @@ const Topbar = ({ currentUser, onLogout }: { currentUser: any, onLogout: () => v
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
           </svg>
-          <input type="text" placeholder="Search players, clubs, fixtures..." className="w-full bg-gray-50 border-none rounded-full py-2 pl-9 pr-4 text-sm focus:ring-2 focus:ring-emerald-500 outline-none text-gray-700" />
+          <input type="text" placeholder="Search players, clubs, fixtures..." className="w-full bg-gray-50 border-none rounded-full py-2 pl-9 pr-4 text-sm focus:ring-2 focus:ring-emerald-500 outline-none text-gray-700" 
+            value={searchQuery || ''} 
+            onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
+          />
         </div>
       </div>
       <div className="flex items-center gap-6">
@@ -135,6 +138,7 @@ function HomeContent() {
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [positionFilter, setPositionFilter] = useState('All Positions');
   const [clubFilter, setClubFilter] = useState('All Clubs');
+  const [searchQuery, setSearchQuery] = useState('');
   const [uniqueClubs, setUniqueClubs] = useState<string[]>([]);
   const [fixtureGameweekFilter, setFixtureGameweekFilter] = useState<number>(0);
   
@@ -185,10 +189,10 @@ function HomeContent() {
   }, [activeGameweek]);
 
   useEffect(() => {
-    fetchData(sortBy, sortOrder, positionFilter, clubFilter);
-  }, [sortBy, sortOrder, positionFilter, clubFilter]);
+    fetchData(sortBy, sortOrder, positionFilter, clubFilter, searchQuery);
+  }, [sortBy, sortOrder, positionFilter, clubFilter, searchQuery]);
 
-  const fetchData = async (currentSortBy: string, currentSortOrder: string, currentPosition: string, currentClub: string) => {
+  const fetchData = async (currentSortBy: string, currentSortOrder: string, currentPosition: string, currentClub: string, currentSearch: string) => {
     setLoading(true);
     setError('');
     try {
@@ -199,6 +203,9 @@ function HomeContent() {
       }
       if (currentClub !== 'All Clubs') {
         query += `&club=${encodeURIComponent(currentClub)}`;
+      }
+      if (currentSearch !== '') {
+        query += `&search=${encodeURIComponent(currentSearch)}`;
       }
 
       let gwRes = await fetch('/api/game/gameweeks');
@@ -296,7 +303,7 @@ function HomeContent() {
       <Sidebar activeTab={activeTab} setActiveTab={handleTabChange} isAdmin={currentUser?.is_admin} />
       
       <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
-        <Topbar currentUser={currentUser} onLogout={handleLogout} />
+        <Topbar currentUser={currentUser} onLogout={handleLogout} searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
         
         <main className="flex-1 p-8 overflow-y-auto">
           {error && <div className="mb-6 p-4 bg-red-50 text-red-700 rounded-xl text-sm font-medium shadow-sm">{error}</div>}
@@ -464,7 +471,10 @@ function HomeContent() {
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 absolute left-3 bottom-3 text-gray-400">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                     </svg>
-                    <input type="text" placeholder="e.g. Saka, Salah..." className="w-full bg-gray-50 border border-gray-200 rounded-lg py-2 pl-9 pr-4 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" />
+                    <input type="text" placeholder="e.g. Saka, Salah..." className="w-full bg-gray-50 border border-gray-200 rounded-lg py-2 pl-9 pr-4 text-sm focus:ring-2 focus:ring-emerald-500 outline-none" 
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1.5">Position</label>
