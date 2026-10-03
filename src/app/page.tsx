@@ -527,14 +527,13 @@ function HomeContent() {
                       <th className="font-semibold py-3 px-6">Club</th>
                       <th className="font-semibold py-3 px-6">Total Points</th>
                       <th className="font-semibold py-3 px-6">Price</th>
-                      <th className="font-semibold py-3 px-6 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-50">
                     {loading ? (
-                       <tr><td colSpan={7} className="py-12 text-center text-gray-500"><div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-500"></div></td></tr>
+                       <tr><td colSpan={6} className="py-12 text-center text-gray-500"><div className="inline-block animate-spin rounded-full h-6 w-6 border-b-2 border-emerald-500"></div></td></tr>
                     ) : players.length === 0 ? (
-                       <tr><td colSpan={7} className="py-12 text-center text-gray-500">No players found.</td></tr>
+                       <tr><td colSpan={6} className="py-12 text-center text-gray-500">No players found.</td></tr>
                     ) : (
                       players.map((p, idx) => (
                         <tr key={p.id} className="hover:bg-gray-50/50 transition-colors">
@@ -558,11 +557,6 @@ function HomeContent() {
                           </td>
                           <td className="py-4 px-6 font-bold text-gray-900">{p.total_points}</td>
                           <td className="py-4 px-6 font-medium text-gray-700">£{p.price.toFixed(1)}m</td>
-                          <td className="py-4 px-6 text-right">
-                            <button className="bg-emerald-50 text-emerald-600 hover:bg-emerald-100 font-semibold px-3 py-1.5 rounded-lg text-xs transition-colors flex items-center gap-1 ml-auto">
-                              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4"><path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" /></svg> Add
-                            </button>
-                          </td>
                         </tr>
                       ))
                     )}
