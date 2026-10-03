@@ -51,7 +51,13 @@ export default function PlayersTab({ clubs, handleSubmit, loading, setLoading, s
     e.preventDefault();
     const endpoint = editingPlayerId ? `players/${editingPlayerId}` : 'players';
     const method = editingPlayerId ? 'PUT' : 'POST';
-    const success = await handleSubmit(endpoint, { player: playerData }, method);
+    
+    const selectedClub = clubs.find((c: any) => c.name === playerData.club);
+    const real_team_id = selectedClub ? selectedClub.id : 0;
+    
+    const payloadPlayer = { ...playerData, real_team_id };
+
+    const success = await handleSubmit(endpoint, { player: payloadPlayer }, method);
     if (success) {
       setPlayerData({ name: '', club: '', position: 'FWD', price: 5.0 });
       setEditingPlayerId(null);
