@@ -42,74 +42,92 @@ type Player = {
   average_points: number;
 };
 
-const Sidebar = ({ activeTab, setActiveTab, isAdmin }: { activeTab: string, setActiveTab: (t: any) => void, isAdmin: boolean }) => (
-  <aside className="w-64 bg-white border-r border-gray-100 flex flex-col h-screen fixed left-0 top-0 z-20">
-    <div className="p-6 flex items-center gap-3">
-      <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center font-bold">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
-        </svg>
-      </div>
-      <span className="font-bold text-gray-900 text-lg">Fantasy FC</span>
-    </div>
-    <nav className="flex-1 px-4 flex flex-col gap-1.5 mt-2">
-      <button onClick={() => setActiveTab('home')} className={`px-4 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors ${activeTab === 'home' ? 'text-gray-900 bg-gray-50' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>
-        <span>Home</span>
-      </button>
-      <button onClick={() => setActiveTab('fixtures')} className={`px-4 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors ${activeTab === 'fixtures' ? 'text-gray-900 bg-gray-50' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg>
-        <span>Fixtures</span>
-      </button>
-      <button onClick={() => setActiveTab('players')} className={`px-4 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors ${activeTab === 'players' ? 'text-gray-900 bg-gray-50' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
-        <span>Players</span>
-      </button>
-      <button onClick={() => setActiveTab('clubs')} className={`px-4 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors ${activeTab === 'clubs' ? 'text-gray-900 bg-gray-50' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-        <span>Clubs</span>
-      </button>
-      <button onClick={() => setActiveTab('leaderboard')} className={`px-4 py-2.5 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors ${activeTab === 'leaderboard' ? 'text-gray-900 bg-gray-50' : 'text-gray-500 hover:bg-gray-50 hover:text-gray-900'}`}>
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0" /></svg>
-        <span>Leaderboard</span>
-      </button>
-      
-      {isAdmin && (
-        <>
-          <div className="mt-6 mb-2 px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Management</div>
-          <Link href="/admin" className="px-4 py-2.5 text-gray-500 hover:bg-gray-50 hover:text-gray-900 rounded-lg flex items-center gap-3 text-sm font-medium transition-colors">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-5 h-5"><path fillRule="evenodd" d="M11.078 2.25c-.917 0-1.699.663-1.85 1.567L9.05 4.889c-.02.12-.115.26-.297.348a7.493 7.493 0 00-.986.57c-.166.115-.334.126-.45.083L6.3 5.508a1.875 1.875 0 00-2.282.819l-.922 1.597a1.875 1.875 0 00.432 2.385l.84.692c.097.078.16.208.151.314a7.47 7.47 0 000 1.368c.009.106-.054.236-.151.314l-.84.692a1.875 1.875 0 00-.432 2.385l.922 1.597a1.875 1.875 0 002.282.818l1.019-.382c.115-.043.283-.031.45.082.312.214.641.405.985.57.182.088.277.228.297.35l.178 1.071c.151.904.933 1.567 1.85 1.567h1.844c.916 0 1.699-.663 1.85-1.567l.178-1.072c.02-.12.114-.26.297-.349.344-.165.673-.356.985-.57.167-.114.335-.125.45-.082l1.02.382a1.875 1.875 0 002.28-.819l.923-1.597a1.875 1.875 0 00-.432-2.385l-.84-.692c-.098-.078-.16-.208-.151-.314a7.47 7.47 0 000-1.368c-.009-.106.054-.236.151-.314l.84-.692a1.875 1.875 0 00.432-2.385l-.923-1.597a1.875 1.875 0 00-2.28-.818l-1.02.382c-.114.043-.282.031-.449-.083a7.49 7.49 0 00-.986-.57c-.183-.087-.277-.227-.297-.348l-.179-1.072a1.875 1.875 0 00-1.85-1.567h-1.843zM12 15.75a3.75 3.75 0 110-7.5 3.75 3.75 0 010 7.5z" clipRule="evenodd" /></svg>
-            <span>Admin</span>
-          </Link>
-        </>
-      )}
-    </nav>
-  </aside>
-);
-
-const Topbar = ({ currentUser, onLogout, searchQuery, setSearchQuery }: { currentUser: any, onLogout: () => void, searchQuery?: string, setSearchQuery?: (q: string) => void }) => {
+const Topbar = ({ 
+  currentUser, 
+  onLogout, 
+  searchQuery, 
+  setSearchQuery, 
+  activeTab, 
+  onTabChange 
+}: { 
+  currentUser: any; 
+  onLogout: () => void; 
+  searchQuery?: string; 
+  setSearchQuery?: (q: string) => void; 
+  activeTab: string; 
+  onTabChange: (tab: any) => void; 
+}) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const navTabs = [
+    { name: 'Home', id: 'home' },
+    { name: 'Fixtures', id: 'fixtures' },
+    { name: 'Players', id: 'players' },
+    { name: 'Clubs', id: 'clubs' },
+    { name: 'Leaderboard', id: 'leaderboard' },
+  ];
+
   return (
-    <header className="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-8 sticky top-0 z-10 w-full">
-      <div className="flex-1 max-w-xl">
-        <div className="relative">
+    <header className="h-16 bg-white border-b border-gray-100 flex items-center justify-between px-6 sticky top-0 z-30 w-full shrink-0">
+      {/* Left: Icon & Brand, and search bar immediately to the right */}
+      <div className="flex items-center gap-5">
+        <button onClick={() => onTabChange('home')} className="flex items-center gap-2.5 shrink-0 group cursor-pointer">
+          <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shadow-2xs group-hover:bg-emerald-100 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
+            </svg>
+          </div>
+          <span className="font-bold text-gray-900 text-base tracking-tight hidden sm:inline">Fantasy FC</span>
+        </button>
+
+        {/* Search bar directly to the right of icon */}
+        <div className="relative w-52 md:w-64 lg:w-72">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
           </svg>
-          <input type="text" placeholder="Search players, clubs, fixtures..." className="w-full bg-gray-50 border-none rounded-full py-2 pl-9 pr-4 text-sm focus:ring-2 focus:ring-emerald-500 outline-none text-gray-700" 
+          <input 
+            type="text" 
+            placeholder="Search players, clubs, fixtures..." 
+            className="w-full bg-gray-50 border border-gray-200/80 rounded-xl pl-9 pr-4 py-2 text-xs focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:border-transparent outline-none transition-all text-gray-800 placeholder-gray-400" 
             value={searchQuery || ''} 
             onChange={(e) => setSearchQuery && setSearchQuery(e.target.value)}
           />
         </div>
       </div>
-      <div className="flex items-center gap-6">
-        <button className="text-gray-400 hover:text-gray-600 relative">
+
+      {/* Center: Tab Options across the top */}
+      <nav className="flex items-center gap-1">
+        {navTabs.map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => onTabChange(tab.id)}
+            className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+              activeTab === tab.id
+                ? 'bg-emerald-50 text-emerald-700 font-bold border border-emerald-200/60 shadow-2xs'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100/70'
+            }`}
+          >
+            {tab.name}
+          </button>
+        ))}
+        {currentUser?.is_admin && (
+          <Link
+            href="/admin"
+            className="px-3.5 py-1.5 rounded-lg text-sm font-bold text-gray-600 hover:text-emerald-700 hover:bg-emerald-50 transition-colors"
+          >
+            Admin
+          </Link>
+        )}
+      </nav>
+
+      {/* Right: Notifications & Profile */}
+      <div className="flex items-center gap-5">
+        <button className="text-gray-400 hover:text-gray-600 relative p-1 cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5"><path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>
           <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
         </button>
         <div className="relative">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => setDropdownOpen(!dropdownOpen)}>
-            <div className="w-8 h-8 rounded-full bg-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm">{currentUser?.username.charAt(0).toUpperCase()}</div>
+            <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-sm">{currentUser?.username?.charAt(0).toUpperCase()}</div>
             <span className="text-sm font-medium text-gray-700 flex items-center gap-1">{currentUser?.username} <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3 h-3 text-gray-400"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg></span>
           </div>
           {dropdownOpen && (
@@ -299,13 +317,17 @@ function HomeContent() {
   if (!currentUser) return <div className="flex justify-center items-center h-screen bg-gray-50"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-500"></div></div>;
 
   return (
-    <div className="min-h-screen bg-[#f9fafb] text-gray-900 font-sans flex">
-      <Sidebar activeTab={activeTab} setActiveTab={handleTabChange} isAdmin={currentUser?.is_admin} />
+    <div className="min-h-screen bg-[#f9fafb] text-gray-900 font-sans flex flex-col h-screen overflow-hidden">
+      <Topbar 
+        currentUser={currentUser} 
+        onLogout={handleLogout} 
+        searchQuery={searchQuery} 
+        setSearchQuery={setSearchQuery} 
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
+      />
       
-      <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
-        <Topbar currentUser={currentUser} onLogout={handleLogout} searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
-        
-        <main className="flex-1 p-8 overflow-y-auto">
+      <main className="flex-1 p-8 overflow-y-auto max-w-7xl w-full mx-auto">
           {error && <div className="mb-6 p-4 bg-red-50 text-red-700 rounded-xl text-sm font-medium shadow-sm">{error}</div>}
 
           {activeTab === 'home' && (
@@ -586,7 +608,6 @@ function HomeContent() {
             </div>
           )}
         </main>
-      </div>
     </div>
   );
 }

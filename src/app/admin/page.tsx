@@ -3,7 +3,6 @@
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 
 import PlayersTab from './components/PlayersTab';
@@ -137,12 +136,10 @@ function AdminDashboardContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f9fafb] text-gray-900 font-sans flex">
-      <Sidebar />
-      <div className="flex-1 ml-64 flex flex-col h-screen overflow-hidden">
-        <Topbar currentUser={currentUser} onLogout={handleLogout} />
-        
-        <main className="flex-1 p-8 overflow-y-auto">
+    <div className="min-h-screen bg-[#f9fafb] text-gray-900 font-sans flex flex-col h-screen overflow-hidden">
+      <Topbar currentUser={currentUser} onLogout={handleLogout} />
+      
+      <main className="flex-1 p-8 overflow-y-auto max-w-7xl w-full mx-auto">
           <div className="mb-6">
             <Link href="/" className="text-emerald-500 text-xs font-semibold hover:underline flex items-center gap-1 mb-2">
               &larr; Back to Home
@@ -225,7 +222,6 @@ function AdminDashboardContent() {
             )}
           </div>
         </main>
-      </div>
     </div>
   );
 }
