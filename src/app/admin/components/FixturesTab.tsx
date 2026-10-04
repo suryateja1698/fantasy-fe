@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 
 
 export default function FixturesTab({ gameweeks, clubs, handleSubmit, loading, setLoading, setActiveTab, setGlobalMessage, setGlobalError, setTabInterceptor }: any) {
@@ -17,6 +17,11 @@ export default function FixturesTab({ gameweeks, clubs, handleSubmit, loading, s
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [showUnsavedModal, setShowUnsavedModal] = useState(false);
 
+  // Score edit state
+  const [editingScoreFixture, setEditingScoreFixture] = useState<any>(null);
+  const [scoreForm, setScoreForm] = useState<{ home_score: number | string; away_score: number | string; is_finished: boolean }>({ home_score: 0, away_score: 0, is_finished: false });
+  const [scoreSaving, setScoreSaving] = useState(false);
+
   useEffect(() => {
     if (gameweeks.length > 0 && adminGameweekFilter === 0) {
       const now = new Date();
@@ -25,21 +30,90 @@ export default function FixturesTab({ gameweeks, clubs, handleSubmit, loading, s
     }
   }, [gameweeks, adminGameweekFilter]);
 
-  useEffect(() => {
-    const fetchFixtures = async () => {
-      if (adminGameweekFilter === 0) return;
-      try {
-        const res = await fetch(`/api/game/fixtures?gameweek_id=${adminGameweekFilter}`);
-        if (res.ok) {
-          const data = await res.json();
-          setFixtures(data.fixtures || []);
-        }
-      } catch (err) {
-        console.error(err);
+  const fetchFixtures = useCallback(async () => {
+    if (adminGameweekFilter === 0) return;
+    try {
+      const res = await fetch(`/api/game/fixtures?gameweek_id=${adminGameweekFilter}`);
+      if (res.ok) {
+        const data = await res.json();
+        setFixtures(data.fixtures || []);
       }
-    };
-    fetchFixtures();
+    } catch (err) {
+      console.error(err);
+    }
   }, [adminGameweekFilter]);
+
+  useEffect(() => {
+    fetchFixtures();
+  }, [fetchFixtures]);
+
+  const handleOpenScoreModal = (fixture: any) => {
+    setEditingScoreFixture(fixture);
+    setScoreForm({
+      home_score: fixture.home_score ?? 0,
+      away_score: fixture.away_score ?? 0,
+      is_finished: !!fixture.is_finished,
+    });
+  };
+
+  const handleCloseScoreModal = () => {
+    setEditingScoreFixture(null);
+  };
+
+  const handleScoreChange = (field: 'home_score' | 'away_score', delta: number) => {
+    setScoreForm(prev => {
+      const current = Number(prev[field]) || 0;
+      const updated = Math.max(0, current + delta);
+      return { ...prev, [field]: updated };
+    });
+  };
+
+  const handleScoreInput = (field: 'home_score' | 'away_score', val: string) => {
+    if (val === '') {
+      setScoreForm(prev => ({ ...prev, [field]: '' }));
+      return;
+    }
+    // Remove leading zeroes if user types after 0 (e.g. "03" -> 3)
+    const cleaned = val.replace(/^0+(?=\d)/, '');
+    const num = parseInt(cleaned, 10);
+    setScoreForm(prev => ({ ...prev, [field]: isNaN(num) ? '' : Math.max(0, num) }));
+  };
+
+  const handleSaveScore = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!editingScoreFixture) return;
+    setScoreSaving(true);
+    try {
+      const homeScore = scoreForm.home_score === '' ? 0 : Number(scoreForm.home_score);
+      const awayScore = scoreForm.away_score === '' ? 0 : Number(scoreForm.away_score);
+      const payload = {
+        fixture: {
+          gameweek_id: Number(editingScoreFixture.gameweek_id),
+          home_team_id: Number(editingScoreFixture.home_team_id || editingScoreFixture.home_team?.id),
+          away_team_id: Number(editingScoreFixture.away_team_id || editingScoreFixture.away_team?.id),
+          kickoff_time: editingScoreFixture.kickoff_time,
+          home_score: homeScore,
+          away_score: awayScore,
+          is_finished: scoreForm.is_finished,
+        }
+      };
+      const success = await handleSubmit(`fixtures/${editingScoreFixture.id}`, payload, 'PUT');
+      if (success) {
+        setFixtures(prev => prev.map(f => f.id === editingScoreFixture.id ? {
+          ...f,
+          home_score: homeScore,
+          away_score: awayScore,
+          is_finished: scoreForm.is_finished,
+        } : f));
+        setEditingScoreFixture(null);
+        fetchFixtures();
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setScoreSaving(false);
+    }
+  };
 
   const checkUnsavedChanges = (action: () => void) => {
     if (selectedFixtureForStats && JSON.stringify(fixtureStats) !== JSON.stringify(originalStats)) {
@@ -277,10 +351,51 @@ export default function FixturesTab({ gameweeks, clubs, handleSubmit, loading, s
                   {fixtures.map((f: any, idx: number) => (
                     <tr key={f.id} className="hover:bg-gray-50/50 transition-colors">
                       <td className="py-4 px-6 text-gray-500 font-medium">{idx + 1}</td>
-                      <td className="py-4 px-6 font-bold text-gray-900">{f.home_team?.name} vs {f.away_team?.name}</td>
-                      <td className="py-4 px-6 font-bold text-gray-700">{f.home_score} - {f.away_score}</td>
+                      <td className="py-4 px-6 font-bold text-gray-900">
+                        <div className="flex items-center gap-1.5">
+                          <span>{f.home_team?.name}</span>
+                          <span className="text-xs font-normal text-gray-400">vs</span>
+                          <span>{f.away_team?.name}</span>
+                        </div>
+                      </td>
+                      <td className="py-4 px-6">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenScoreModal(f)}
+                          className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-50 hover:bg-emerald-50 border border-gray-200 hover:border-emerald-300 transition-all cursor-pointer shadow-2xs"
+                          title="Click to edit score"
+                        >
+                          <span className="font-extrabold text-gray-800 group-hover:text-emerald-700 tracking-wider">
+                            {f.home_score} - {f.away_score}
+                          </span>
+                          {f.is_finished ? (
+                            <span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded uppercase tracking-wide">
+                              FT
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-medium bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded uppercase tracking-wide">
+                              Upcoming
+                            </span>
+                          )}
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 text-gray-400 group-hover:text-emerald-500 transition-colors">
+                            <path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" />
+                            <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" />
+                          </svg>
+                        </button>
+                      </td>
                       <td className="py-4 px-6 text-gray-600">{new Date(f.kickoff_time).toLocaleString()}</td>
                       <td className="py-4 px-6 text-right flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenScoreModal(f)}
+                          className="text-gray-700 hover:text-emerald-600 font-semibold text-xs border border-gray-200 bg-white hover:bg-emerald-50 hover:border-emerald-300 px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 shadow-2xs"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 text-gray-500">
+                            <path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" />
+                            <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" />
+                          </svg>
+                          Edit Score
+                        </button>
                         <button onClick={() => handleManageStatsClick(f)} className="text-emerald-500 hover:text-emerald-600 font-semibold text-xs border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
                           Manage Stats
                         </button>
@@ -378,6 +493,178 @@ export default function FixturesTab({ gameweeks, clubs, handleSubmit, loading, s
                 Save Changes
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {editingScoreFixture && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-100 animate-in fade-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-gray-50/70">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold text-lg shadow-2xs">
+                  ⚽
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900 leading-snug">Edit Match Score</h3>
+                  <p className="text-xs text-gray-500">
+                    {gameweeks.find((g: any) => g.id === editingScoreFixture.gameweek_id)?.name || `Gameweek ${editingScoreFixture.gameweek_id}`} • {new Date(editingScoreFixture.kickoff_time).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </p>
+                </div>
+              </div>
+              <button 
+                type="button"
+                onClick={handleCloseScoreModal}
+                className="text-gray-400 hover:text-gray-600 p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-5 h-5">
+                  <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <form onSubmit={handleSaveScore} className="p-6">
+              {/* Score Card Banner */}
+              <div className="bg-gradient-to-br from-gray-50 via-slate-50 to-emerald-50/40 rounded-2xl p-6 border border-gray-200/80 mb-6 shadow-inner">
+                <div className="grid grid-cols-5 items-center gap-3">
+                  {/* Home Team */}
+                  <div className="col-span-2 flex flex-col items-center text-center">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md mb-2">
+                      Home
+                    </span>
+                    <span className="font-extrabold text-gray-900 text-base line-clamp-1 mb-3">
+                      {editingScoreFixture.home_team?.name}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleScoreChange('home_score', -1)}
+                        className="w-8 h-8 rounded-lg bg-white border border-gray-200 text-gray-600 hover:bg-gray-100 hover:text-gray-900 font-bold flex items-center justify-center transition-colors shadow-2xs active:scale-95 cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <input
+                        type="number"
+                        min="0"
+                        value={scoreForm.home_score}
+                        onFocus={(e) => e.target.select()}
+                        onBlur={() => setScoreForm(prev => ({ ...prev, home_score: prev.home_score === '' ? 0 : Number(prev.home_score) }))}
+                        onChange={(e) => handleScoreInput('home_score', e.target.value)}
+                        className="w-14 h-12 text-center text-2xl font-black text-gray-900 bg-white border-2 border-emerald-500/30 rounded-xl focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none shadow-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleScoreChange('home_score', 1)}
+                        className="w-8 h-8 rounded-lg bg-white border border-gray-200 text-gray-600 hover:bg-gray-100 hover:text-gray-900 font-bold flex items-center justify-center transition-colors shadow-2xs active:scale-95 cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* VS Divider */}
+                  <div className="col-span-1 flex flex-col items-center justify-center">
+                    <span className="text-xs font-black text-gray-400 bg-white border border-gray-200 px-2.5 py-1 rounded-full shadow-2xs">
+                      VS
+                    </span>
+                  </div>
+
+                  {/* Away Team */}
+                  <div className="col-span-2 flex flex-col items-center text-center">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 bg-blue-100 px-2 py-0.5 rounded-md mb-2">
+                      Away
+                    </span>
+                    <span className="font-extrabold text-gray-900 text-base line-clamp-1 mb-3">
+                      {editingScoreFixture.away_team?.name}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleScoreChange('away_score', -1)}
+                        className="w-8 h-8 rounded-lg bg-white border border-gray-200 text-gray-600 hover:bg-gray-100 hover:text-gray-900 font-bold flex items-center justify-center transition-colors shadow-2xs active:scale-95 cursor-pointer"
+                      >
+                        -
+                      </button>
+                      <input
+                        type="number"
+                        min="0"
+                        value={scoreForm.away_score}
+                        onFocus={(e) => e.target.select()}
+                        onBlur={() => setScoreForm(prev => ({ ...prev, away_score: prev.away_score === '' ? 0 : Number(prev.away_score) }))}
+                        onChange={(e) => handleScoreInput('away_score', e.target.value)}
+                        className="w-14 h-12 text-center text-2xl font-black text-gray-900 bg-white border-2 border-emerald-500/30 rounded-xl focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none shadow-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleScoreChange('away_score', 1)}
+                        className="w-8 h-8 rounded-lg bg-white border border-gray-200 text-gray-600 hover:bg-gray-100 hover:text-gray-900 font-bold flex items-center justify-center transition-colors shadow-2xs active:scale-95 cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Match Status Option */}
+              <div className="bg-gray-50/80 rounded-xl p-4 border border-gray-200/70 mb-6">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={scoreForm.is_finished}
+                    onChange={(e) => setScoreForm(prev => ({ ...prev, is_finished: e.target.checked }))}
+                    className="w-5 h-5 mt-0.5 rounded text-emerald-500 focus:ring-emerald-400 border-gray-300 cursor-pointer"
+                  />
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-gray-900">Mark as Full Time (Finished)</span>
+                      {scoreForm.is_finished ? (
+                        <span className="text-[10px] font-extrabold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full uppercase tracking-wide">
+                          Finished
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-semibold bg-gray-200 text-gray-600 px-2 py-0.5 rounded-full uppercase tracking-wide">
+                          Upcoming / Live
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-gray-500 mt-0.5">
+                      Completed matches display their official final score across public fixture views and team stats.
+                    </p>
+                  </div>
+                </label>
+              </div>
+
+              {/* Modal Actions */}
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={handleCloseScoreModal}
+                  className="px-4 py-2.5 text-sm font-semibold text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={scoreSaving}
+                  className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 px-6 rounded-xl shadow-sm transition-colors flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+                >
+                  {scoreSaving ? (
+                    <>
+                      <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Saving...
+                    </>
+                  ) : (
+                    'Save Score'
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
