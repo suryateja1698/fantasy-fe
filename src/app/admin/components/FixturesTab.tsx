@@ -381,13 +381,9 @@ export default function FixturesTab({ gameweeks, clubs, handleSubmit, loading, s
                   <span className="bg-gray-900 text-white font-black text-sm px-3 py-1 rounded-lg">
                     {viewingFixture.home_score} - {viewingFixture.away_score}
                   </span>
-                  {viewingFixture.is_finished ? (
+                  {viewingFixture.is_finished && (
                     <span className="text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full uppercase tracking-wide">
-                      Full Time
-                    </span>
-                  ) : (
-                    <span className="text-xs font-semibold bg-gray-100 text-gray-600 px-2.5 py-1 rounded-full uppercase tracking-wide">
-                      Upcoming / Live
+                      FT
                     </span>
                   )}
                 </div>
@@ -684,21 +680,16 @@ export default function FixturesTab({ gameweeks, clubs, handleSubmit, loading, s
                         <button
                           type="button"
                           onClick={() => handleOpenScoreModal(f)}
-                          className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-gray-50 hover:bg-emerald-50 border border-gray-200 hover:border-emerald-300 transition-all cursor-pointer shadow-2xs whitespace-nowrap"
+                          className={`inline-flex items-center justify-center px-3 py-1 rounded-lg border transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
+                            f.is_finished
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100 hover:border-emerald-400'
+                              : 'bg-gray-50 text-gray-800 border-gray-200 hover:bg-emerald-50 hover:border-emerald-300'
+                          }`}
                           title="Click to edit score"
                         >
-                          <span className="font-extrabold text-gray-800 tracking-wider">
+                          <span className="font-extrabold tracking-wider">
                             {f.home_score} - {f.away_score}
                           </span>
-                          {f.is_finished ? (
-                            <span className="text-[10px] font-bold bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded uppercase tracking-wide">
-                              FT
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-medium bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded uppercase tracking-wide">
-                              Upcoming
-                            </span>
-                          )}
                         </button>
                       </td>
                       <td className="py-4 px-5 text-gray-600 whitespace-nowrap">{new Date(f.kickoff_time).toLocaleString()}</td>

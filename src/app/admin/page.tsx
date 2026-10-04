@@ -17,7 +17,7 @@ function AdminDashboardContent() {
   const pathname = usePathname();
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [activeTab, setActiveTab] = useState<'player' | 'gameweek' | 'fixture' | 'club'>('player');
+  const [activeTab, setActiveTab] = useState<'club' | 'player' | 'gameweek' | 'fixture'>('club');
 
   const [gameweeks, setGameweeks] = useState<any[]>([]);
   const [clubs, setClubs] = useState<any[]>([]);
@@ -30,7 +30,7 @@ function AdminDashboardContent() {
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam && ['player', 'gameweek', 'fixture', 'club'].includes(tabParam)) {
+    if (tabParam && ['club', 'player', 'gameweek', 'fixture'].includes(tabParam)) {
       setActiveTab(tabParam as any);
     }
   }, [searchParams]);
@@ -148,11 +148,11 @@ function AdminDashboardContent() {
               &larr; Back to Home
             </Link>
             <h1 className="text-3xl font-bold text-gray-900 tracking-tight">Admin Dashboard</h1>
-            <p className="text-gray-500 text-sm mt-1">Manage players, fixtures, gameweeks and clubs.</p>
+            <p className="text-gray-500 text-sm mt-1">Manage clubs, players, gameweeks and fixtures.</p>
           </div>
 
           <div className="flex border-b border-gray-200 mb-6 gap-8 px-2">
-            {['player', 'gameweek', 'fixture', 'club'].map(tab => (
+            {['club', 'player', 'gameweek', 'fixture'].map(tab => (
               <button
                 key={tab}
                 onClick={() => handleTabChange(tab)}
@@ -181,6 +181,15 @@ function AdminDashboardContent() {
           )}
 
           <div>
+            {activeTab === 'club' && (
+              <ClubsTab 
+                clubs={clubs} 
+                setClubs={setClubs} 
+                handleSubmit={handleSubmit} 
+                loading={loading} 
+              />
+            )}
+
             {activeTab === 'player' && (
               <PlayersTab 
                 clubs={clubs} 
@@ -197,7 +206,7 @@ function AdminDashboardContent() {
                 gameweeks={gameweeks} 
                 setGameweeks={setGameweeks}
                 handleSubmit={handleSubmit} 
-                loading={loading}
+                loading={loading} 
               />
             )}
             
@@ -212,15 +221,6 @@ function AdminDashboardContent() {
                 setGlobalMessage={setMessage}
                 setGlobalError={setError}
                 setTabInterceptor={setTabInterceptor}
-              />
-            )}
-            
-            {activeTab === 'club' && (
-              <ClubsTab 
-                clubs={clubs}
-                setClubs={setClubs}
-                handleSubmit={handleSubmit} 
-                loading={loading}
               />
             )}
           </div>
